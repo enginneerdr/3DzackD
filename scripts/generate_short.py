@@ -143,7 +143,13 @@ def extract_json_object(raw: str) -> dict[str, Any]:
     end = cleaned.rfind("}")
     if start == -1 or end == -1 or end <= start:
         raise ValueError(f"Could not locate JSON object in model response:\n{raw[:400]}")
-    return json.loads(cleaned[start : end + 1])
+    snippet = cleaned[start : end + 1]
+    try:
+        return json.loads(snippet)
+    except json.JSONDecodeError:
+        # Repair common LLM trailing commas before } or ]
+        repaired = re.sub(r",(\s*[}\]])", r"\1", snippet)
+        return json.loads(repaired)
 
 
 def call_gemini(system_prompt: str, user_prompt: str) -> str:
@@ -171,15 +177,19 @@ def call_openai_compatible(base_url: str, api_key: str, model: str, system_promp
         "Authorization": f"Bearer {api_key}",
         "Content-Type": "application/json",
     }
-    payload = {
+    payload: dict[str, Any] = {
         "model": model,
         "temperature": 0.75,
+        "response_format": {"type": "json_object"},
         "messages": [
             {"role": "system", "content": system_prompt},
             {"role": "user", "content": user_prompt},
         ],
     }
     resp = requests.post(base_url, headers=headers, json=payload, timeout=60)
+    if resp.status_code == 400 and "response_format" in resp.text:
+        payload.pop("response_format", None)
+        resp = requests.post(base_url, headers=headers, json=payload, timeout=60)
     if not resp.ok:
         raise RuntimeError(f"HTTP {resp.status_code} ({model}): {resp.text[:300]}")
     data = resp.json()
@@ -316,13 +326,22 @@ def generate_script(topic_entry: dict[str, Any], mock: bool) -> dict[str, Any]:
         "Create the cohesive visual_bible and 6-scene AV screenplay now."
     )
 
-    provider, raw = call_llm(system_prompt, user_prompt)
-    script = extract_json_object(raw)
-
-    # Validate scenes
-    scenes = script.get("scenes", [])
-    if not isinstance(scenes, list) or len(scenes) < 3:
-        raise ValueError(f"LLM returned invalid scenes list: {scenes!r}")
+    last_err: Exception | None = None
+    provider = ""
+    script: dict[str, Any] = {}
+    for attempt in range(3):
+        try:
+            provider, raw = call_llm(system_prompt, user_prompt)
+            script = extract_json_object(raw)
+            scenes = script.get("scenes", [])
+            if not isinstance(scenes, list) or len(scenes) < 3:
+                raise ValueError(f"LLM returned invalid scenes list: {scenes!r}")
+            break
+        except Exception as exc:  # noqa: BLE001
+            last_err = exc
+            print(f"[warn] Script JSON parse/validation attempt {attempt + 1}/3 failed: {exc}")
+    else:
+        raise RuntimeError(f"Script generation failed after 3 attempts: {last_err}")
 
     # Fact-check + anti-jargon + anatomy visual director pass
     script = fact_check_script(script, topic_entry.get("verified_facts", []))

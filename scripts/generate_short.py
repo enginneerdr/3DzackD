@@ -665,20 +665,49 @@ def _groq_orpheus_tts(text: str, audio_path: Path, vocal_direction: str = "") ->
     return []
 
 
+_ORPHEUS_DISABLED = False
+
+
 def synthesize_tts(text: str, audio_path: Path, vocal_direction: str = "") -> tuple[list[dict[str, Any]], str]:
+    global _ORPHEUS_DISABLED
     engine = os.getenv("TTS_ENGINE", "auto").strip().lower()
-    if engine in ("auto", "orpheus") and os.getenv("GROQ_API_KEY", "").strip():
+    if engine in ("auto", "orpheus") and not _ORPHEUS_DISABLED and os.getenv("GROQ_API_KEY", "").strip():
         try:
             words = _groq_orpheus_tts(text, audio_path, vocal_direction=vocal_direction)
             return words, "groq:orpheus-v1-english"
         except Exception as exc:  # noqa: BLE001
-            print(f"[warn] Groq Orpheus TTS failed ({exc}); falling back to edge-tts.")
+            msg = str(exc)
+            if "requires terms acceptance" in msg:
+                _ORPHEUS_DISABLED = True
+                print(
+                    "[warn] Groq Orpheus requires one-time terms acceptance at "
+                    "https://console.groq.com/playground?model=canopylabs%2Forpheus-v1-english "
+                    "— using edge-tts for the rest of this run."
+                )
+            else:
+                print(f"[warn] Groq Orpheus TTS failed ({exc}); falling back to edge-tts.")
 
-    voice = os.getenv("TTS_VOICE", "en-US-AndrewMultilingualNeural").strip()
+    primary_voice = os.getenv("TTS_VOICE", "en-US-AndrewMultilingualNeural").strip()
     rate = os.getenv("TTS_RATE", "+8%").strip()
     pitch = os.getenv("TTS_PITCH", "-1Hz").strip()
-    words = asyncio.run(_synthesize_scene_tts(text, audio_path, voice, rate, pitch))
-    return words, f"edge-tts:{voice}"
+    voices = list(
+        dict.fromkeys(
+            [primary_voice, "en-US-AndrewNeural", "en-US-BrianNeural", "en-US-GuyNeural", "en-US-ChristopherNeural"]
+        )
+    )
+    last_exc: Exception | None = None
+    for v in voices:
+        for attempt in range(2):
+            try:
+                words = asyncio.run(_synthesize_scene_tts(text, audio_path, v, rate, pitch))
+                return words, f"edge-tts:{v}"
+            except Exception as exc:  # noqa: BLE001
+                last_exc = exc
+                print(f"[warn] edge-tts ({v}, attempt {attempt + 1}) failed: {exc}")
+                import time
+
+                time.sleep(1.2)
+    raise RuntimeError(f"All TTS attempts failed: {last_exc}")
 
 
 def get_audio_duration(path: Path) -> float:
@@ -1023,10 +1052,7 @@ def main() -> int:
         aud_path = run_dir / f"scene_{i:02d}.mp3"
         clip_path = run_dir / f"scene_{i:02d}.mp4"
 
-        print(f"[3/5] Scene {i + 1}/{len(script['scenes'])}: generating 3D keyframe + expressive voiceover...")
-        img_src = generate_keyframe(i, len(script["scenes"]), scene["visual_prompt"], img_path, mock=args.mock)
-        image_providers.append(img_src)
-
+        print(f"[3/5] Scene {i + 1}/{len(script['scenes'])}: generating expressive voiceover + 3D keyframe...")
         scene_words, tts_src = synthesize_tts(
             scene["narration"],
             aud_path,
@@ -1036,6 +1062,9 @@ def main() -> int:
         scene_dur = get_audio_duration(aud_path)
         if not scene_words:
             scene_words = make_fallback_words(scene["narration"], scene_dur)
+
+        img_src = generate_keyframe(i, len(script["scenes"]), scene["visual_prompt"], img_path, mock=args.mock)
+        image_providers.append(img_src)
 
         scene_word_groups.append(
             {

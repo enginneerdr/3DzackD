@@ -42,39 +42,60 @@ HEIGHT = 1920
 FPS = 30
 
 STYLE_PREFIX = (
-    "Clean 3D medical cutaway render, glossy translucent human anatomy, "
-    "Pixar-inspired educational explainer style, dramatic studio rim lighting, "
-    "soft dark teal-navy medical backdrop, single ultra-clear focal organ or structure, "
-    "high contrast, depth of field, vertical 9:16 composition, no text, no labels, no watermark. "
+    "Stylized 3D medical animation still frame, Zack D Films render aesthetic, smooth digital 3D sculpture, "
+    "Blender Cycles and Octane render look, subtle subsurface scattering (SSS) semi-translucent human tissue, "
+    "clean matte-gloss polymer shader with crisp specular highlights, anatomically accurate human organ shape and proportions, "
+    "single centered focal anatomical subject with generous vertical margin, macro 85mm lens, shallow depth of field bokeh, "
+    "dramatic warm studio key light with crisp cool rim light, soft ambient occlusion, clean dark neutral charcoal-slate studio backdrop, "
+    "vertical 9:16 composition. "
+    "STRICTLY pure physical 3D anatomy only: NO text, NO letters, NO numbers, NO labels, NO arrows, "
+    "NO speech bubbles, NO thought bubbles, NO calendars, NO clocks, NO icons, NO split-screen, NO cartoons, NO watermarks. "
 )
 
 CAMERA_MOTIONS = ("zoom_in", "pan_up", "zoom_out", "punch_in", "pan_down")
 
 FALLBACK_MOCK_SCENES = [
     {
-        "narration": "Everyone says swallowed gum stays in your stomach for seven years.",
-        "visual_prompt": "Translucent glowing human torso cutaway showing a bright pink piece of chewing gum traveling down the esophagus into the stomach",
+        "narration": "If you swallow chewing gum, it doesn't sit in your stomach for seven years.",
+        "emphasis_words": ["seven years"],
+        "vocal_direction": "dramatic",
+        "visual_prompt": "Anatomically accurate translucent human throat and esophagus cross-section with a small pink wad of chewed gum sliding smoothly down toward the stomach",
         "camera_motion": "punch_in",
     },
     {
-        "narration": "As soon as it lands, stomach acid strips away the sugar and mint flavor.",
-        "visual_prompt": "Macro 3D cutaway inside the stomach with glowing amber gastric fluid swirling around a glossy pink gum piece",
+        "narration": "Your stomach acid strips the sugar off within minutes...",
+        "emphasis_words": ["stomach acid", "minutes"],
+        "vocal_direction": "intrigued",
+        "visual_prompt": "Macro anatomical cross-section of a J-shaped human stomach with realistic folded rugae lining and pale amber gastric fluid enveloping a small pink wad of gum",
         "camera_motion": "zoom_in",
     },
     {
-        "narration": "But the rubbery synthetic base refuses to break down like normal food.",
-        "visual_prompt": "Close-up 3D molecular rubbery gum base resisting glowing enzyme droplets inside a stylized translucent stomach",
+        "narration": "but the rubbery base? Your enzymes can't touch it.",
+        "emphasis_words": ["rubbery base", "can't touch"],
+        "vocal_direction": "serious",
+        "visual_prompt": "Extreme macro 3D view of a glossy elastic pink wad of gum floating completely intact inside swirling translucent yellow stomach fluid above realistic stomach tissue folds",
         "camera_motion": "pan_up",
     },
     {
-        "narration": "Instead, rhythmic waves of muscle push it straight through your intestines.",
-        "visual_prompt": "3D cross-section of coiled glossy intestines with soft blue motion arrows guiding the intact gum forward",
+        "narration": "So wave after wave of muscle squeezes it straight through your intestines.",
+        "emphasis_words": ["muscle squeezes", "intestines"],
+        "vocal_direction": "authoritative",
+        "visual_prompt": "Anatomically accurate translucent small intestine cutaway showing smooth muscular walls gently squeezing a tiny pink gum wad forward along the curved lumen",
         "camera_motion": "pan_down",
     },
     {
-        "narration": "Within one to three days, it exits completely unharmed — unless you swallow tons at once.",
-        "visual_prompt": "Clean stylized 3D translucent body silhouette showing a glowing green exit path with a calm studio rim light",
+        "narration": "In one to three days, it leaves your body completely intact.",
+        "emphasis_words": ["one to three days", "completely intact"],
+        "vocal_direction": "matter-of-fact",
+        "visual_prompt": "Clean stylized 3D anatomical torso cutaway showing realistic digestive tract curvature from stomach to colon with a faint glowing path and dark studio rim light",
         "camera_motion": "zoom_out",
+    },
+    {
+        "narration": "Only swallowing huge piles over time can ever cause a blockage—one piece passes right through.",
+        "emphasis_words": ["huge piles", "blockage"],
+        "vocal_direction": "serious",
+        "visual_prompt": "Close-up anatomical cross-section of a curved lower intestine segment with realistic smooth pink mucosa and a single small glossy pink gum piece passing effortlessly through",
+        "camera_motion": "punch_in",
     },
 ]
 
@@ -234,15 +255,32 @@ def generate_script(topic_entry: dict[str, Any], mock: bool) -> dict[str, Any]:
         }
 
     system_prompt = (
-        "You are a viral educational Shorts scriptwriter specializing in Zack D. Films-style "
-        "human body and health explainers. Write tight, punchy, medically accurate scripts "
-        "designed for 30-45 seconds (~95-125 words total) across exactly 5 to 6 visual scenes. "
-        "Structure: 1) Hook in scene 1 (0-3s curiosity gap), 2) 3D anatomical mechanism in scenes 2-4, "
-        "3) surprising biological twist or payoff + smooth loop back in the final scene. "
-        "Avoid medical fearmongering, diagnostic claims, or cures. "
-        "Return STRICT JSON ONLY with keys: title, description, tags (list), scenes (list of objects "
-        "with narration, visual_prompt, camera_motion where camera_motion is one of: "
-        "zoom_in, zoom_out, pan_up, pan_down, punch_in). Do NOT put on-screen text inside visual_prompt."
+        "You write viral Zack D. Films-style 3D human body & health explainer Shorts. "
+        "Goal: gripping, hyper-visual, medically accurate storytelling across EXACTLY 6 tight scenes "
+        "(total 90-115 words, ~32-40 seconds spoken).\n\n"
+        "SCRIPT RULES (STRICT):\n"
+        "- Scene 1 (0-2.5s HOOK): Drop straight into the physical twist or action. "
+        "NEVER start with 'Ever heard', 'Did you know', 'Have you ever wondered', 'Let's see', or 'Today'.\n"
+        "- Plain, visceral spoken English: translate medical terms immediately (say 'muscle waves squeeze it forward', "
+        "NOT 'joins the chyme via peristaltic waves').\n"
+        "- Short punchy sentences (10-20 words per scene) with crisp beats using '...' or '—' for dramatic vocal pauses.\n"
+        "- Final scene: sharp biological payoff that feels like a satisfying reveal or smooth loop back to Scene 1. "
+        "NO cheesy sign-offs like 'Next time, chew don't swallow' or 'Like and subscribe'.\n"
+        "- Stay 100% medically accurate without fearmongering or cure claims.\n\n"
+        "VISUAL PROMPT RULES (STRICT ANATOMICAL ACCURACY):\n"
+        "- Describe EXACTLY ONE realistic, physically accurate 3D anatomical organ/cross-section per scene "
+        "(real human proportions, real tissue layers like folded stomach rugae, curved esophageal tube, smooth intestinal walls).\n"
+        "- NEVER include: cartoon, wrapper, thought bubble, speech bubble, calendar, clock, timer, arrows, numbers, letters, "
+        "text, labels, split-screen, icons, emoji, wink, time-lapse, or floating abstract cubes.\n\n"
+        "VOICE & CAPTION EMPHASIS:\n"
+        "- Provide `emphasis_words`: 1 to 3 exact important words or short 2-word phrases copied verbatim from that scene's "
+        "`narration` that deserve yellow caption stress (never filler words like 'the', 'and', 'your', 'is').\n"
+        "- Provide `vocal_direction`: a 1-2 word delivery cue from: dramatic, curious, intrigued, serious, authoritative, "
+        "matter-of-fact, calm.\n\n"
+        "Return STRICT JSON ONLY with keys:\n"
+        "  title (include #Shorts), description (short + educational disclaimer + #Shorts), tags (list of 6 strings),\n"
+        "  scenes: list of 6 objects each with {narration, emphasis_words, vocal_direction, visual_prompt, camera_motion}\n"
+        "  where camera_motion is one of: zoom_in, zoom_out, pan_up, pan_down, punch_in."
     )
 
     facts_block = ""
@@ -256,7 +294,8 @@ def generate_script(topic_entry: dict[str, Any], mock: bool) -> dict[str, Any]:
     user_prompt = (
         f"Topic: {topic_entry['topic']}{hook_hint}\n\n"
         f"{facts_block}\n\n"
-        "Include a short educational disclaimer line in description and #Shorts in title/description."
+        "Write all 6 scenes with gripping Zack D. Films rhythm, accurate physical anatomy prompts, "
+        "and exact emphasis_words copied from narration."
     )
 
     provider, raw = call_llm(system_prompt, user_prompt)
@@ -267,13 +306,25 @@ def generate_script(topic_entry: dict[str, Any], mock: bool) -> dict[str, Any]:
     if not isinstance(scenes, list) or len(scenes) < 3:
         raise ValueError(f"LLM returned invalid scenes list: {scenes!r}")
 
-    for i, sc in enumerate(scenes):
+    # Review medical facts AND anatomical accuracy of visual_prompts
+    script = fact_check_script(script, topic_entry.get("verified_facts", []))
+
+    for i, sc in enumerate(script["scenes"]):
         if sc.get("camera_motion") not in CAMERA_MOTIONS:
             sc["camera_motion"] = CAMERA_MOTIONS[i % len(CAMERA_MOTIONS)]
-
-    # Fact-check pass when verified_facts are present
-    if topic_entry.get("verified_facts"):
-        script = fact_check_script(script, topic_entry["verified_facts"])
+        if not isinstance(sc.get("emphasis_words"), list):
+            sc["emphasis_words"] = []
+        if not sc.get("vocal_direction"):
+            sc["vocal_direction"] = "dramatic" if i == 0 else "authoritative"
+        # Strip any accidental forbidden visual buzzwords
+        vp = str(sc.get("visual_prompt", ""))
+        vp = re.sub(
+            r"\b(cartoon|thought bubble|speech bubble|calendar|clock|timer|split-screen|wink|emoji|arrow|arrows|label|labels|text|numbers|icon|icons|time-lapse)\b",
+            "",
+            vp,
+            flags=re.IGNORECASE,
+        )
+        sc["visual_prompt"] = re.sub(r"\s{2,}", " ", vp).strip(" ,.")
 
     script["provider"] = provider
     return script
@@ -281,15 +332,18 @@ def generate_script(topic_entry: dict[str, Any], mock: bool) -> dict[str, Any]:
 
 def fact_check_script(script: dict[str, Any], verified_facts: list[str]) -> dict[str, Any]:
     system_prompt = (
-        "You are a cautious medical fact-checker. Review the draft YouTube Short script against the "
-        "verified facts. Fix ONLY inaccurate, exaggerated, or unsafe medical claims while preserving "
-        "the punchy storytelling rhythm, scene count, visual_prompts, and camera_motion values. "
+        "You are BOTH a medical fact-checker AND a 3D anatomical visual director. Review the draft Short JSON:\n"
+        "1. Fix ANY inaccurate, exaggerated, or unsafe medical claims against the verified facts (keep punchy Zack D. pacing).\n"
+        "2. Rewrite ANY `visual_prompt` that is cartoon-like, anatomically inaccurate, uses split-screens, "
+        "or mentions text/numbers/calendars/clocks/bubbles/arrows/icons/cubes into ONE realistic, anatomically accurate "
+        "3D organ/tissue cross-section scene.\n"
+        "3. Ensure every scene's `emphasis_words` contains 1-3 exact verbatim high-impact words/phrases from that scene's `narration`.\n"
         "Return STRICT JSON ONLY with the exact same schema."
     )
+    facts_text = "- " + "\n- ".join(verified_facts) if verified_facts else "(Use established medical consensus.)"
     user_prompt = (
-        "Verified facts:\n- "
-        + "\n- ".join(verified_facts)
-        + "\n\nDraft JSON:\n"
+        f"Verified facts:\n{facts_text}\n\n"
+        "Draft JSON:\n"
         + json.dumps(script, ensure_ascii=False)
     )
     try:
@@ -298,7 +352,7 @@ def fact_check_script(script: dict[str, Any], verified_facts: list[str]) -> dict
         if isinstance(checked.get("scenes"), list) and len(checked["scenes"]) == len(script["scenes"]):
             return checked
     except Exception as exc:  # noqa: BLE001
-        print(f"[warn] Fact-check pass skipped due to error: {exc}")
+        print(f"[warn] Fact-check/anatomy review skipped due to error: {exc}")
     return script
 
 
@@ -337,8 +391,9 @@ def generate_image_pollinations(prompt: str, out_path: Path, seed: int) -> bool:
     if not api_key:
         return False
 
+    model = os.getenv("POLLINATIONS_IMAGE_MODEL", "flux").strip() or "flux"
     url = f"https://gen.pollinations.ai/image/{quote(prompt)}"
-    params = {"model": "flux", "width": 768, "height": 1344, "seed": seed, "nologo": "true"}
+    params = {"model": model, "width": 768, "height": 1344, "seed": seed, "nologo": "true"}
     headers = {"Authorization": f"Bearer {api_key}"}
     resp = requests.get(url, params=params, headers=headers, timeout=90)
     if not resp.ok:
@@ -475,11 +530,155 @@ async def _synthesize_scene_tts(
     return words
 
 
-def synthesize_tts(text: str, audio_path: Path) -> list[dict[str, Any]]:
-    voice = os.getenv("TTS_VOICE", "en-US-ChristopherNeural").strip()
-    rate = os.getenv("TTS_RATE", "+10%").strip()
-    pitch = os.getenv("TTS_PITCH", "-2Hz").strip()
-    return asyncio.run(_synthesize_scene_tts(text, audio_path, voice, rate, pitch))
+def _split_for_orpheus(text: str, max_chars: int = 185) -> list[str]:
+    """Orpheus accepts max 200 chars per request; split cleanly at sentence/clause boundaries."""
+    cleaned = re.sub(r"\s+", " ", text).strip()
+    if len(cleaned) <= max_chars:
+        return [cleaned]
+    parts = re.split(r"(?<=[.!?—])\s+", cleaned)
+    chunks: list[str] = []
+    cur = ""
+    for p in parts:
+        candidate = f"{cur} {p}".strip() if cur else p
+        if len(candidate) <= max_chars:
+            cur = candidate
+        else:
+            if cur:
+                chunks.append(cur)
+            if len(p) <= max_chars:
+                cur = p
+            else:
+                # Hard-split very long clause by words
+                words = p.split()
+                buf = ""
+                for w in words:
+                    cand_w = f"{buf} {w}".strip() if buf else w
+                    if len(cand_w) <= max_chars:
+                        buf = cand_w
+                    else:
+                        if buf:
+                            chunks.append(buf)
+                        buf = w
+                cur = buf
+    if cur:
+        chunks.append(cur)
+    return chunks
+
+
+def _groq_orpheus_tts(text: str, audio_path: Path, vocal_direction: str = "") -> list[dict[str, Any]]:
+    api_key = os.getenv("GROQ_API_KEY", "").strip()
+    if not api_key:
+        raise RuntimeError("GROQ_API_KEY not set")
+    voice = os.getenv("ORPHEUS_VOICE", "troy").strip() or "troy"
+    direction = re.sub(r"[\[\]]", "", (vocal_direction or "")).strip()
+    segments = _split_for_orpheus(text, max_chars=170 if direction else 190)
+
+    wav_parts: list[Path] = []
+    try:
+        for idx, seg in enumerate(segments):
+            prompt_input = f"[{direction}] {seg}" if (direction and idx == 0) else seg
+            if len(prompt_input) > 200:
+                prompt_input = seg[:200]
+            resp = requests.post(
+                "https://api.groq.com/openai/v1/audio/speech",
+                headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
+                json={
+                    "model": "canopylabs/orpheus-v1-english",
+                    "input": prompt_input,
+                    "voice": voice,
+                    "response_format": "wav",
+                },
+                timeout=60,
+            )
+            if not resp.ok:
+                raise RuntimeError(f"Orpheus HTTP {resp.status_code}: {resp.text[:250]}")
+            part_path = audio_path.parent / f"{audio_path.stem}_part{idx}.wav"
+            part_path.write_bytes(resp.content)
+            wav_parts.append(part_path)
+
+        if len(wav_parts) == 1:
+            subprocess.run(
+                ["ffmpeg", "-y", "-i", str(wav_parts[0]), "-c:a", "libmp3lame", "-q:a", "2", str(audio_path)],
+                check=True,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.PIPE,
+            )
+        else:
+            concat_txt = audio_path.parent / f"{audio_path.stem}_concat.txt"
+            concat_txt.write_text("\n".join(f"file '{p.resolve()}'" for p in wav_parts) + "\n", encoding="utf-8")
+            subprocess.run(
+                [
+                    "ffmpeg",
+                    "-y",
+                    "-f",
+                    "concat",
+                    "-safe",
+                    "0",
+                    "-i",
+                    str(concat_txt),
+                    "-c:a",
+                    "libmp3lame",
+                    "-q:a",
+                    "2",
+                    str(audio_path),
+                ],
+                check=True,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.PIPE,
+            )
+            concat_txt.unlink(missing_ok=True)
+    finally:
+        for p in wav_parts:
+            p.unlink(missing_ok=True)
+
+    # Extract exact word-level timestamps using Groq Whisper (free tier)
+    try:
+        with audio_path.open("rb") as af:
+            tr = requests.post(
+                "https://api.groq.com/openai/v1/audio/transcriptions",
+                headers={"Authorization": f"Bearer {api_key}"},
+                files={"file": (audio_path.name, af, "audio/mpeg")},
+                data=[
+                    ("model", "whisper-large-v3-turbo"),
+                    ("response_format", "verbose_json"),
+                    ("timestamp_granularities[]", "word"),
+                    ("language", "en"),
+                ],
+                timeout=60,
+            )
+        if not tr.ok:
+            raise RuntimeError(f"Whisper HTTP {tr.status_code}: {tr.text[:250]}")
+        wdata = tr.json().get("words") or []
+        words = [
+            {
+                "text": str(w.get("word", "")).strip(),
+                "start": float(w.get("start", 0.0)),
+                "end": max(float(w.get("end", 0.0)), float(w.get("start", 0.0)) + 0.05),
+            }
+            for w in wdata
+            if str(w.get("word", "")).strip()
+        ]
+        if words:
+            return words
+    except Exception as exc:  # noqa: BLE001
+        print(f"[warn] Groq Whisper timestamps unavailable ({exc}); using proportional timing.")
+    return []
+
+
+def synthesize_tts(text: str, audio_path: Path, vocal_direction: str = "") -> tuple[list[dict[str, Any]], str]:
+    engine = os.getenv("TTS_ENGINE", "auto").strip().lower()
+    if engine in ("auto", "orpheus") and os.getenv("GROQ_API_KEY", "").strip():
+        try:
+            words = _groq_orpheus_tts(text, audio_path, vocal_direction=vocal_direction)
+            return words, "groq:orpheus-v1-english"
+        except Exception as exc:  # noqa: BLE001
+            print(f"[warn] Groq Orpheus TTS failed ({exc}); falling back to edge-tts.")
+
+    voice = os.getenv("TTS_VOICE", "en-US-AndrewMultilingualNeural").strip()
+    rate = os.getenv("TTS_RATE", "+8%").strip()
+    pitch = os.getenv("TTS_PITCH", "-1Hz").strip()
+    words = asyncio.run(_synthesize_scene_tts(text, audio_path, voice, rate, pitch))
+    return words, f"edge-tts:{voice}"
 
 
 def get_audio_duration(path: Path) -> float:
@@ -524,8 +723,46 @@ def escape_ass_text(text: str) -> str:
     return text.replace("\\", "\\\\").replace("{", "\\{").replace("}", "\\}")
 
 
-def build_ass_subtitles(scene_word_groups: list[list[dict[str, Any]]], ass_path: Path, words_per_chunk: int = 3) -> None:
-    """Build bold, uppercase, word-highlighted Shorts captions (Zack D. style)."""
+def _norm_token(word: str) -> str:
+    return re.sub(r"[^a-z0-9]", "", word.lower())
+
+
+def _mark_emphasis_indices(words: list[dict[str, Any]], emphasis_phrases: list[str]) -> set[int]:
+    """Return word indices matching the scene's important emphasis_words phrases."""
+    norm_words = [_norm_token(w["text"]) for w in words]
+    marked: set[int] = set()
+
+    for phrase in emphasis_phrases or []:
+        p_tokens = [_norm_token(tok) for tok in str(phrase).split() if _norm_token(tok)]
+        if not p_tokens:
+            continue
+        plen = len(p_tokens)
+        for i in range(0, len(norm_words) - plen + 1):
+            if norm_words[i : i + plen] == p_tokens:
+                marked.update(range(i, i + plen))
+
+    # Smart fallback if LLM omitted emphasis_words for this scene:
+    # highlight up to 2 highest-signal non-filler content words.
+    if not marked and norm_words:
+        stopwords = {
+            "the", "and", "for", "that", "this", "with", "from", "your", "into", "over",
+            "just", "only", "when", "then", "they", "them", "have", "been", "will", "would",
+            "could", "should", "what", "about", "like", "very", "more", "some", "there", "their",
+        }
+        candidates = [
+            (len(nw) + (4 if any(c.isdigit() for c in nw) else 0), idx)
+            for idx, nw in enumerate(norm_words)
+            if len(nw) >= 4 and nw not in stopwords
+        ]
+        for _, idx in sorted(candidates, reverse=True)[:2]:
+            marked.add(idx)
+    return marked
+
+
+def build_ass_subtitles(
+    scene_word_groups: list[dict[str, Any]], ass_path: Path, words_per_chunk: int = 3
+) -> None:
+    """Build crisp Shorts captions where ONLY important key words glow bold yellow."""
     header = """[Script Info]
 Title: ZackD Style Health Short Captions
 ScriptType: v4.00+
@@ -536,27 +773,38 @@ ScaledBorderAndShadow: yes
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: Default,DejaVu Sans,84,&H00FFFFFF,&H0000E6FF,&H00000000,&H80000000,-1,0,0,0,100,100,1,0,1,8,4,2,80,80,520,1
+Style: Default,DejaVu Sans,84,&H00FFFFFF,&H0000E6FF,&H00000000,&H80000000,-1,0,0,0,100,100,1,0,1,9,4,2,70,70,500,1
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 """
     lines = [header]
 
-    for words in scene_word_groups:
+    for group in scene_word_groups:
+        words = group["words"]
+        emph_indices = _mark_emphasis_indices(words, group.get("emphasis_words", []))
+
         for i in range(0, len(words), words_per_chunk):
             chunk = words[i : i + words_per_chunk]
-            for active_idx, active_word in enumerate(chunk):
+            for active_offset, active_word in enumerate(chunk):
                 ev_start = active_word["start"]
-                ev_end = chunk[active_idx + 1]["start"] if active_idx + 1 < len(chunk) else active_word["end"]
+                ev_end = chunk[active_offset + 1]["start"] if active_offset + 1 < len(chunk) else active_word["end"]
                 ev_end = max(ev_end, ev_start + 0.08)
 
                 rendered_parts = []
                 for j, w in enumerate(chunk):
+                    global_idx = i + j
                     clean = escape_ass_text(w["text"].upper())
-                    if j == active_idx:
-                        # Bright yellow pop with slight scale bounce
-                        rendered_parts.append(r"{\c&H0000E6FF&\fscx112\fscy112}" + clean + r"{\r}")
+                    is_emph = global_idx in emph_indices
+                    if is_emph and j == active_offset:
+                        # Punchy yellow pop right as the important word is stressed
+                        rendered_parts.append(r"{\c&H0000E6FF&\fscx116\fscy116}" + clean + r"{\r}")
+                    elif is_emph:
+                        # Keep important words bright yellow across their chunk
+                        rendered_parts.append(r"{\c&H0000E6FF&}" + clean + r"{\r}")
+                    elif j == active_offset:
+                        # Subtle clean white scale pop for ordinary words
+                        rendered_parts.append(r"{\fscx106\fscy106}" + clean + r"{\r}")
                     else:
                         rendered_parts.append(clean)
 
@@ -619,7 +867,14 @@ def render_scene_clip(image_path: Path, audio_path: Path, clip_path: Path, motio
         "-vf",
         vf,
         "-af",
-        f"apad=whole_dur={padded_dur:.3f}",
+        (
+            "highpass=f=80,"
+            "equalizer=f=180:t=q:w=1.0:g=2.0,"
+            "equalizer=f=3200:t=q:w=1.2:g=3.0,"
+            "acompressor=threshold=-18dB:ratio=3:attack=10:release=120,"
+            "loudnorm=I=-16:TP=-1.5:LRA=7,"
+            f"apad=whole_dur={padded_dur:.3f}"
+        ),
         "-t",
         f"{padded_dur:.3f}",
         "-c:v",
@@ -758,33 +1013,42 @@ def main() -> int:
     print(f"[2/5] Script ready via {script['provider']} ({len(script['scenes'])} scenes)")
 
     clip_paths: list[Path] = []
-    scene_word_groups: list[list[dict[str, Any]]] = []
+    scene_word_groups: list[dict[str, Any]] = []
     cumulative_offset = 0.0
     image_providers: list[str] = []
+    tts_providers: list[str] = []
 
     for i, scene in enumerate(script["scenes"]):
         img_path = run_dir / f"scene_{i:02d}.png"
         aud_path = run_dir / f"scene_{i:02d}.mp3"
         clip_path = run_dir / f"scene_{i:02d}.mp4"
 
-        print(f"[3/5] Scene {i + 1}/{len(script['scenes'])}: generating 3D keyframe + voiceover...")
+        print(f"[3/5] Scene {i + 1}/{len(script['scenes'])}: generating 3D keyframe + expressive voiceover...")
         img_src = generate_keyframe(i, len(script["scenes"]), scene["visual_prompt"], img_path, mock=args.mock)
         image_providers.append(img_src)
 
-        scene_words = synthesize_tts(scene["narration"], aud_path)
+        scene_words, tts_src = synthesize_tts(
+            scene["narration"],
+            aud_path,
+            vocal_direction=str(scene.get("vocal_direction", "")),
+        )
+        tts_providers.append(tts_src)
         scene_dur = get_audio_duration(aud_path)
         if not scene_words:
             scene_words = make_fallback_words(scene["narration"], scene_dur)
 
         scene_word_groups.append(
-            [
-                {
-                    "text": w["text"],
-                    "start": cumulative_offset + w["start"],
-                    "end": cumulative_offset + w["end"],
-                }
-                for w in scene_words
-            ]
+            {
+                "emphasis_words": scene.get("emphasis_words", []),
+                "words": [
+                    {
+                        "text": w["text"],
+                        "start": cumulative_offset + w["start"],
+                        "end": cumulative_offset + w["end"],
+                    }
+                    for w in scene_words
+                ],
+            }
         )
 
         render_scene_clip(img_path, aud_path, clip_path, scene["camera_motion"], scene_dur)
@@ -792,7 +1056,7 @@ def main() -> int:
         cumulative_offset += scene_dur + 0.14
 
     ass_path = run_dir / "captions.ass"
-    print("[4/5] Building dynamic captions + assembling final 1080x1920 MP4...")
+    print("[4/5] Building emphasis captions + assembling final 1080x1920 MP4...")
     build_ass_subtitles(scene_word_groups, ass_path)
 
     bgm_file = ASSETS_DIR / "bgm.mp3"
@@ -807,6 +1071,7 @@ def main() -> int:
         "tags": script.get("tags", []),
         "duration_seconds": round(cumulative_offset, 2),
         "llm_provider": script["provider"],
+        "tts_providers": tts_providers,
         "image_providers": image_providers,
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "video_path": str(final_path),

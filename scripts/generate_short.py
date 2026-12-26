@@ -758,6 +758,12 @@ def _norm_token(word: str) -> str:
 
 def _mark_emphasis_indices(words: list[dict[str, Any]], emphasis_phrases: list[str]) -> set[int]:
     """Return word indices matching the scene's important emphasis_words phrases."""
+    stopwords = {
+        "the", "and", "for", "that", "this", "with", "from", "your", "into", "over",
+        "just", "only", "when", "then", "they", "them", "have", "been", "will", "would",
+        "could", "should", "what", "about", "like", "very", "more", "some", "there", "their",
+        "but", "not", "are", "was", "were", "can", "has", "had", "you", "our", "out",
+    }
     norm_words = [_norm_token(w["text"]) for w in words]
     marked: set[int] = set()
 
@@ -766,18 +772,21 @@ def _mark_emphasis_indices(words: list[dict[str, Any]], emphasis_phrases: list[s
         if not p_tokens:
             continue
         plen = len(p_tokens)
+        matched_exact = False
         for i in range(0, len(norm_words) - plen + 1):
             if norm_words[i : i + plen] == p_tokens:
                 marked.update(range(i, i + plen))
+                matched_exact = True
+        # Handle slight LLM wording mismatch (e.g. "rubbery base" vs "rubbery gum base")
+        if not matched_exact and plen > 1:
+            key_tokens = {t for t in p_tokens if len(t) >= 3 and t not in stopwords}
+            for i, nw in enumerate(norm_words):
+                if nw in key_tokens:
+                    marked.add(i)
 
     # Smart fallback if LLM omitted emphasis_words for this scene:
     # highlight up to 2 highest-signal non-filler content words.
     if not marked and norm_words:
-        stopwords = {
-            "the", "and", "for", "that", "this", "with", "from", "your", "into", "over",
-            "just", "only", "when", "then", "they", "them", "have", "been", "will", "would",
-            "could", "should", "what", "about", "like", "very", "more", "some", "there", "their",
-        }
         candidates = [
             (len(nw) + (4 if any(c.isdigit() for c in nw) else 0), idx)
             for idx, nw in enumerate(norm_words)

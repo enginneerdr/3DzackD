@@ -251,36 +251,57 @@ def generate_script(topic_entry: dict[str, Any], mock: bool) -> dict[str, Any]:
                 "Educational explainer only — not medical advice.\n#Shorts #HumanBody #HealthFacts #Anatomy"
             ),
             "tags": ["shorts", "human body", "health facts", "anatomy", "science", "did you know"],
+            "visual_bible": {
+                "hero_object": "one small glossy bubble-gum pink chewed wad, coin-sized, smooth dimpled surface",
+                "tissue_palette": "healthy rose-coral smooth mucosal tissue with subtle subsurface scattering",
+                "fluid_or_accent": "translucent pale amber gastric fluid with fine micro-bubbles",
+                "studio_lighting": "warm softbox key light from upper-left, crisp cool cyan-white rim light, deep charcoal-slate backdrop",
+            },
             "scenes": FALLBACK_MOCK_SCENES,
         }
 
     system_prompt = (
-        "You write viral Zack D. Films-style 3D human body & health explainer Shorts. "
-        "Goal: gripping, hyper-visual, medically accurate storytelling across EXACTLY 6 tight scenes "
-        "(total 90-115 words, ~32-40 seconds spoken).\n\n"
-        "SCRIPT RULES (STRICT):\n"
-        "- Scene 1 (0-2.5s HOOK): Drop straight into the physical twist or action. "
-        "NEVER start with 'Ever heard', 'Did you know', 'Have you ever wondered', 'Let's see', or 'Today'.\n"
-        "- Plain, visceral spoken English: translate medical terms immediately (say 'muscle waves squeeze it forward', "
-        "NOT 'joins the chyme via peristaltic waves').\n"
-        "- Short punchy sentences (10-20 words per scene) with crisp beats using '...' or '—' for dramatic vocal pauses.\n"
-        "- Final scene: sharp biological payoff that feels like a satisfying reveal or smooth loop back to Scene 1. "
-        "NO cheesy sign-offs like 'Next time, chew don't swallow' or 'Like and subscribe'.\n"
-        "- Stay 100% medically accurate without fearmongering or cure claims.\n\n"
-        "VISUAL PROMPT RULES (STRICT ANATOMICAL ACCURACY):\n"
-        "- Describe EXACTLY ONE realistic, physically accurate 3D anatomical organ/cross-section per scene "
-        "(real human proportions, real tissue layers like folded stomach rugae, curved esophageal tube, smooth intestinal walls).\n"
-        "- NEVER include: cartoon, wrapper, thought bubble, speech bubble, calendar, clock, timer, arrows, numbers, letters, "
-        "text, labels, split-screen, icons, emoji, wink, time-lapse, or floating abstract cubes.\n\n"
-        "VOICE & CAPTION EMPHASIS:\n"
-        "- Provide `emphasis_words`: 1 to 3 exact important words or short 2-word phrases copied verbatim from that scene's "
-        "`narration` that deserve yellow caption stress (never filler words like 'the', 'and', 'your', 'is').\n"
-        "- Provide `vocal_direction`: a 1-2 word delivery cue from: dramatic, curious, intrigued, serious, authoritative, "
-        "matter-of-fact, calm.\n\n"
+        "You are a lead scriptwriter & 3D director for Zack D. Films-style human body Shorts. "
+        "Write ONE cohesive 6-scene Audio-Visual (AV) screenplay (total 85-110 words, ~30-38s spoken) "
+        "that sounds like a sharp friend narrating a movie trailer—NEVER a biology textbook.\n\n"
+        "GOLDEN EXAMPLE (imitate this exact rhythm, simplicity, and visual continuity):\n"
+        '  "visual_bible": {\n'
+        '    "hero_object": "one tiny glossy bubble-gum pink chewed wad, coin-sized, smooth dimpled texture",\n'
+        '    "tissue_palette": "healthy rose-coral translucent tissue with fine wet specular sheen",\n'
+        '    "fluid_or_accent": "warm translucent amber stomach acid with micro-bubbles",\n'
+        '    "studio_lighting": "warm softbox top-left key light, crisp cool rim light, dark charcoal-slate backdrop"\n'
+        "  },\n"
+        '  Shot 1 (Establishing cutaway): "If you swallow chewing gum, it doesn\'t actually stay inside you for seven years."\n'
+        '  Shot 2 (Medium cross-section): "The second it hits your stomach, strong acid tears the sugar right off..."\n'
+        '  Shot 3 (Extreme macro): "but the rubbery base? Your stomach simply can\'t melt it."\n'
+        '  Shot 4 (Interior tracking view): "So your gut squeezes it forward in tight waves—just like tough food."\n'
+        '  Shot 5 (Wide anatomical path): "Within three days, it exits your body completely intact."\n'
+        '  Shot 6 (Tight payoff frame): "It only gets dangerous if you swallow huge piles at once—one piece barely slows your body down."\n\n'
+        "SCRIPT RULES:\n"
+        "- Drop straight into the physical twist in Shot 1 (NO 'Ever heard', 'Did you know', 'Have you ever', 'Let's see', 'Today').\n"
+        "- ZERO dry jargon without plain English (BANNED standalone terms: duodenum, chyme, bolus, peristaltic, "
+        "sphenopalatine, borborygmi, upper esophageal sphincter, epithelial). Say 'muscle waves', 'upper gut', 'stomach lining'.\n"
+        "- 10-18 words per scene, crisp pauses with '...' or '—'.\n"
+        "- Final line: punchy reveal/loop. NO 'Next time...', NO 'Like and subscribe'.\n"
+        "- Stay strictly faithful to verified facts (no fearmongering or cure claims).\n\n"
+        "6-SHOT FILM GRAMMAR (strictly match `shot_type` AND `visual_prompt` to narration):\n"
+        "1. establishing cutaway (hero object enters body)\n"
+        "2. medium cross-section (reaction/process starts)\n"
+        "3. extreme macro close-up (the core twist/conflict)\n"
+        "4. interior tracking view (muscle/fluid/nerve mechanism)\n"
+        "5. wide anatomical overview (full path/scale)\n"
+        "6. tight payoff close-up (final reveal, loop-friendly)\n"
+        "Visual prompts must describe PURE physical 3D organ anatomy only (smooth J-shaped stomach pouch—never segmented, "
+        "never colon-shaped—clean muscular tubes, wet glossy tissue). "
+        "BANNED words in visual_prompt: cartoon, wrapper, bubble, calendar, clock, timer, arrow, number, letter, "
+        "text, label, split-screen, juxtaposed, icon, emoji, wink, time-lapse, cubes.\n\n"
         "Return STRICT JSON ONLY with keys:\n"
-        "  title (include #Shorts), description (short + educational disclaimer + #Shorts), tags (list of 6 strings),\n"
-        "  scenes: list of 6 objects each with {narration, emphasis_words, vocal_direction, visual_prompt, camera_motion}\n"
-        "  where camera_motion is one of: zoom_in, zoom_out, pan_up, pan_down, punch_in."
+        "  title (include #Shorts), description (short + disclaimer + #Shorts), tags (6 strings),\n"
+        "  visual_bible ({hero_object, tissue_palette, fluid_or_accent, studio_lighting}),\n"
+        "  scenes: list of 6 objects each with {shot_type, narration, emphasis_words, vocal_direction, visual_prompt, camera_motion}\n"
+        "  - emphasis_words: 1-3 EXACT verbatim high-impact words/short phrases from narration (no filler words).\n"
+        "  - vocal_direction: one of dramatic, curious, intrigued, serious, authoritative, matter-of-fact, calm.\n"
+        "  - camera_motion: one of zoom_in, zoom_out, pan_up, pan_down, punch_in."
     )
 
     facts_block = ""
@@ -294,8 +315,7 @@ def generate_script(topic_entry: dict[str, Any], mock: bool) -> dict[str, Any]:
     user_prompt = (
         f"Topic: {topic_entry['topic']}{hook_hint}\n\n"
         f"{facts_block}\n\n"
-        "Write all 6 scenes with gripping Zack D. Films rhythm, accurate physical anatomy prompts, "
-        "and exact emphasis_words copied from narration."
+        "Create the cohesive visual_bible and 6-scene AV screenplay now."
     )
 
     provider, raw = call_llm(system_prompt, user_prompt)
@@ -306,8 +326,20 @@ def generate_script(topic_entry: dict[str, Any], mock: bool) -> dict[str, Any]:
     if not isinstance(scenes, list) or len(scenes) < 3:
         raise ValueError(f"LLM returned invalid scenes list: {scenes!r}")
 
-    # Review medical facts AND anatomical accuracy of visual_prompts
+    # Fact-check + anti-jargon + anatomy visual director pass
     script = fact_check_script(script, topic_entry.get("verified_facts", []))
+
+    vb = script.get("visual_bible") or {}
+    if not isinstance(vb, dict):
+        vb = {}
+    script["visual_bible"] = {
+        "hero_object": str(vb.get("hero_object", "")).strip(),
+        "tissue_palette": str(vb.get("tissue_palette", "healthy rose-coral translucent tissue")).strip(),
+        "fluid_or_accent": str(vb.get("fluid_or_accent", "subtle warm translucent fluid highlights")).strip(),
+        "studio_lighting": str(
+            vb.get("studio_lighting", "warm softbox key light, crisp cool rim light, dark charcoal-slate backdrop")
+        ).strip(),
+    }
 
     for i, sc in enumerate(script["scenes"]):
         if sc.get("camera_motion") not in CAMERA_MOTIONS:
@@ -319,7 +351,7 @@ def generate_script(topic_entry: dict[str, Any], mock: bool) -> dict[str, Any]:
         # Strip any accidental forbidden visual buzzwords
         vp = str(sc.get("visual_prompt", ""))
         vp = re.sub(
-            r"\b(cartoon|thought bubble|speech bubble|calendar|clock|timer|split-screen|wink|emoji|arrow|arrows|label|labels|text|numbers|icon|icons|time-lapse)\b",
+            r"\b(cartoon|thought bubble|speech bubble|bubble|calendar|clock|timer|split-screen|juxtaposed|wink|emoji|arrow|arrows|label|labels|text|numbers|icon|icons|time-lapse|cubes)\b",
             "",
             vp,
             flags=re.IGNORECASE,
@@ -332,12 +364,14 @@ def generate_script(topic_entry: dict[str, Any], mock: bool) -> dict[str, Any]:
 
 def fact_check_script(script: dict[str, Any], verified_facts: list[str]) -> dict[str, Any]:
     system_prompt = (
-        "You are BOTH a medical fact-checker AND a 3D anatomical visual director. Review the draft Short JSON:\n"
-        "1. Fix ANY inaccurate, exaggerated, or unsafe medical claims against the verified facts (keep punchy Zack D. pacing).\n"
-        "2. Rewrite ANY `visual_prompt` that is cartoon-like, anatomically inaccurate, uses split-screens, "
-        "or mentions text/numbers/calendars/clocks/bubbles/arrows/icons/cubes into ONE realistic, anatomically accurate "
-        "3D organ/tissue cross-section scene.\n"
-        "3. Ensure every scene's `emphasis_words` contains 1-3 exact verbatim high-impact words/phrases from that scene's `narration`.\n"
+        "You are a Zack D. Films script editor, medical fact-checker, AND 3D anatomical director. Review the JSON:\n"
+        "1. Medical accuracy: fix any wrong, exaggerated, or unsafe claim against the verified facts.\n"
+        "2. Anti-jargon polish: rewrite ANY stiff textbook words (like 'duodenum', 'chyme', 'bolus', 'peristaltic waves', "
+        "'upper esophageal sphincter', 'epithelial cells', 'borborygmi') into vivid, plain spoken English a 12-year-old grasps instantly.\n"
+        "3. Visual accuracy & continuity: rewrite ANY `visual_prompt` that describes split-screens, juxtaposition, cartoons, "
+        "text/numbers/clocks/calendars/bubbles/arrows/cubes, or inaccurate organ geometry (e.g. specify a smooth pouch-shaped J-curve "
+        "for the human stomach, NOT segmented tubes) so every frame depicts ONE anatomically accurate 3D cutaway matching its narration.\n"
+        "4. Ensure each scene's `emphasis_words` are 1-3 EXACT verbatim words/short phrases copied straight from that scene's FINAL `narration`.\n"
         "Return STRICT JSON ONLY with the exact same schema."
     )
     facts_text = "- " + "\n- ".join(verified_facts) if verified_facts else "(Use established medical consensus.)"
@@ -350,6 +384,8 @@ def fact_check_script(script: dict[str, Any], verified_facts: list[str]) -> dict
         _, raw = call_llm(system_prompt, user_prompt)
         checked = extract_json_object(raw)
         if isinstance(checked.get("scenes"), list) and len(checked["scenes"]) == len(script["scenes"]):
+            if not checked.get("visual_bible") and script.get("visual_bible"):
+                checked["visual_bible"] = script["visual_bible"]
             return checked
     except Exception as exc:  # noqa: BLE001
         print(f"[warn] Fact-check/anatomy review skipped due to error: {exc}")
@@ -480,12 +516,84 @@ def normalize_to_vertical(img_path: Path) -> None:
         im.save(img_path, quality=95)
 
 
-def generate_keyframe(scene_idx: int, total: int, visual_prompt: str, out_path: Path, mock: bool) -> str:
-    full_prompt = STYLE_PREFIX + visual_prompt.strip()
-    if mock:
-        render_mock_keyframe(scene_idx, total, visual_prompt, out_path)
-        return "mock"
+def build_scene_prompt(visual_prompt: str, visual_bible: dict[str, str] | None = None) -> str:
+    vb = visual_bible or {}
+    parts = [STYLE_PREFIX.strip()]
+    if vb.get("tissue_palette"):
+        parts.append(f"Consistent organ material: {vb['tissue_palette']}.")
+    if vb.get("fluid_or_accent"):
+        parts.append(f"Consistent fluid/accent: {vb['fluid_or_accent']}.")
+    if vb.get("studio_lighting"):
+        parts.append(f"Consistent lighting: {vb['studio_lighting']}.")
+    if vb.get("hero_object"):
+        parts.append(f"Consistent hero subject (when visible): {vb['hero_object']}.")
+    parts.append(f"Scene: {visual_prompt.strip()}")
+    return " ".join(parts)
 
+
+def qa_check_image_groq(img_path: Path, narration: str, visual_prompt: str) -> dict[str, Any] | None:
+    """Use Groq's free vision model (qwen/qwen3.8-27b) to score anatomical accuracy & artifacts."""
+    api_key = os.getenv("GROQ_API_KEY", "").strip()
+    if not api_key:
+        return None
+    vision_model = os.getenv("GROQ_VISION_MODEL", "qwen/qwen3.8-27b").strip()
+    try:
+        import io
+
+        with Image.open(img_path) as im:
+            im = im.convert("RGB")
+            im.thumbnail((512, 910), Image.Resampling.LANCZOS)
+            buf = io.BytesIO()
+            im.save(buf, format="JPEG", quality=80)
+            b64 = base64.b64encode(buf.getvalue()).decode("ascii")
+
+        qa_prompt = (
+            "Rate this 3D medical cutaway image for a Zack D. Films-style YouTube Short.\n"
+            f"Narration: {narration}\n"
+            f"Intended visual: {visual_prompt}\n"
+            "Score 1-10 STRICTLY on:\n"
+            "- Anatomical accuracy (real organ shape — e.g. stomach is smooth J-shaped pouch, NOT segmented colon)\n"
+            "- Visual match to narration & single clean subject\n"
+            "- Zero text, letters, numbers, bubbles, clocks, split-screens, or weird blobs\n"
+            "Return STRICT JSON ONLY: {\"score\": <1-10 int>, \"issues\": \"<short>\", \"fix_prompt\": \"<improved single-subject 3D anatomy prompt>\"}"
+        )
+        resp = requests.post(
+            "https://api.groq.com/openai/v1/chat/completions",
+            headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
+            json={
+                "model": vision_model,
+                "temperature": 0.2,
+                "max_tokens": 350,
+                "messages": [
+                    {
+                        "role": "user",
+                        "content": [
+                            {"type": "text", "text": qa_prompt},
+                            {"type": "image_url", "image_url": {"url": f"data:image/jpeg;base64,{b64}"}},
+                        ],
+                    }
+                ],
+            },
+            timeout=45,
+        )
+        if not resp.ok:
+            print(f"[warn] Vision QA HTTP {resp.status_code} ({vision_model}): {resp.text[:180]}")
+            return None
+        raw = resp.json()["choices"][0]["message"]["content"]
+        raw = re.sub(r"<think>.*?</think>", "", raw, flags=re.DOTALL).strip()
+        result = extract_json_object(raw)
+        score = int(result.get("score", 8))
+        return {
+            "score": max(1, min(10, score)),
+            "issues": str(result.get("issues", "")).strip(),
+            "fix_prompt": str(result.get("fix_prompt", "")).strip(),
+        }
+    except Exception as exc:  # noqa: BLE001
+        print(f"[warn] Vision QA skipped: {exc}")
+        return None
+
+
+def _call_image_providers(full_prompt: str, out_path: Path, seed: int, scene_idx: int) -> str | None:
     try:
         if generate_image_cloudflare(full_prompt, out_path):
             normalize_to_vertical(out_path)
@@ -494,15 +602,63 @@ def generate_keyframe(scene_idx: int, total: int, visual_prompt: str, out_path: 
         print(f"[warn] Cloudflare image generation failed (scene {scene_idx + 1}): {exc}")
 
     try:
-        if generate_image_pollinations(full_prompt, out_path, seed=1000 + scene_idx):
+        if generate_image_pollinations(full_prompt, out_path, seed=seed):
             normalize_to_vertical(out_path)
             return "pollinations"
     except Exception as exc:  # noqa: BLE001
         print(f"[warn] Pollinations image generation failed (scene {scene_idx + 1}): {exc}")
+    return None
 
-    print(f"[warn] Falling back to stylized mock keyframe for scene {scene_idx + 1}")
-    render_mock_keyframe(scene_idx, total, visual_prompt, out_path)
-    return "mock-fallback"
+
+def generate_keyframe(
+    scene_idx: int,
+    total: int,
+    visual_prompt: str,
+    out_path: Path,
+    mock: bool,
+    visual_bible: dict[str, str] | None = None,
+    narration: str = "",
+) -> tuple[str, dict[str, Any] | None]:
+    if mock:
+        render_mock_keyframe(scene_idx, total, visual_prompt, out_path)
+        return "mock", {"score": 10, "issues": "mock", "retried": False}
+
+    full_prompt = build_scene_prompt(visual_prompt, visual_bible)
+    provider = _call_image_providers(full_prompt, out_path, seed=1000 + scene_idx, scene_idx=scene_idx)
+    if not provider:
+        print(f"[warn] Falling back to stylized mock keyframe for scene {scene_idx + 1}")
+        render_mock_keyframe(scene_idx, total, visual_prompt, out_path)
+        return "mock-fallback", None
+
+    qa_enabled = os.getenv("ENABLE_VISION_QA", "true").strip().lower() in ("1", "true", "yes")
+    if not qa_enabled:
+        return provider, None
+
+    qa1 = qa_check_image_groq(out_path, narration, visual_prompt)
+    if not qa1:
+        return provider, None
+
+    print(f"[qa] Scene {scene_idx + 1}: score {qa1['score']}/10 — {qa1['issues'] or 'ok'}")
+    qa1["retried"] = False
+
+    # Retry once if score < 7 and QA suggested a concrete rewrite
+    if qa1["score"] < 7 and qa1["fix_prompt"]:
+        retry_path = out_path.with_suffix(".retry.png")
+        retry_prompt = build_scene_prompt(qa1["fix_prompt"], visual_bible)
+        retry_provider = _call_image_providers(
+            retry_prompt, retry_path, seed=2200 + scene_idx, scene_idx=scene_idx
+        )
+        if retry_provider and retry_path.exists():
+            qa2 = qa_check_image_groq(retry_path, narration, qa1["fix_prompt"])
+            if qa2:
+                print(f"[qa] Scene {scene_idx + 1} retry: score {qa2['score']}/10 — {qa2['issues'] or 'ok'}")
+                if qa2["score"] >= qa1["score"]:
+                    retry_path.replace(out_path)
+                    qa2["retried"] = True
+                    return retry_provider, qa2
+            retry_path.unlink(missing_ok=True)
+            qa1["retried"] = True
+    return provider, qa1
 
 
 async def _synthesize_scene_tts(
@@ -879,14 +1035,65 @@ def zoompan_filter(motion: str, frames: int) -> str:
         x_expr = "iw/2-(iw/zoom/2)"
         y_expr = "ih/2-(ih/zoom/2)"
 
+    fade_out_start = max(0.0, (frames / FPS) - 0.09)
     return (
         f"scale=2160:3840:force_original_aspect_ratio=increase,"
         f"crop=2160:3840,"
         f"zoompan=z='{z_expr}':x='{x_expr}':y='{y_expr}':d={frames}:s={WIDTH}x{HEIGHT}:fps={FPS},"
-        f"eq=contrast=1.06:saturation=1.10,"
-        f"vignette=angle=PI/5,"
+        f"eq=contrast=1.07:brightness=-0.02:saturation=1.08,"
+        f"colorbalance=rs=-0.02:gs=-0.01:bs=0.03:rh=0.03:gh=0.01:bh=-0.02,"
+        f"vignette=angle=PI/4.5,"
+        f"fade=t=in:st=0:d=0.08,"
+        f"fade=t=out:st={fade_out_start:.3f}:d=0.08,"
         f"format=yuv420p"
     )
+
+
+def ensure_procedural_sfx(sfx_dir: Path) -> tuple[Path | None, Path | None]:
+    """Generate clean, royalty-free ambient tension bed and cut whoosh using FFmpeg."""
+    sfx_dir.mkdir(parents=True, exist_ok=True)
+    drone = sfx_dir / "ambient_drone.wav"
+    whoosh = sfx_dir / "whoosh.wav"
+
+    try:
+        if not drone.exists():
+            subprocess.run(
+                [
+                    "ffmpeg",
+                    "-y",
+                    "-f",
+                    "lavfi",
+                    "-i",
+                    "aevalsrc=0.14*sin(2*PI*55*t)+0.08*sin(2*PI*82.41*t)+0.05*sin(2*PI*110.2*t):s=44100:d=12",
+                    "-af",
+                    "lowpass=f=240,aecho=0.8:0.7:120:0.35,afade=t=in:st=0:d=1.5,afade=t=out:st=10.5:d=1.5",
+                    str(drone),
+                ],
+                check=True,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.PIPE,
+            )
+        if not whoosh.exists():
+            subprocess.run(
+                [
+                    "ffmpeg",
+                    "-y",
+                    "-f",
+                    "lavfi",
+                    "-i",
+                    "anoisesrc=color=pink:r=44100:d=0.22:a=0.45",
+                    "-af",
+                    "bandpass=f=650:width_type=o:w=2.0,afade=t=in:st=0:d=0.05,afade=t=out:st=0.09:d=0.13",
+                    str(whoosh),
+                ],
+                check=True,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.PIPE,
+            )
+        return drone, whoosh
+    except Exception as exc:  # noqa: BLE001
+        print(f"[warn] Procedural SFX generation skipped: {exc}")
+        return None, None
 
 
 def render_scene_clip(image_path: Path, audio_path: Path, clip_path: Path, motion: str, duration: float) -> None:
@@ -939,6 +1146,7 @@ def assemble_final_video(
     ass_path: Path,
     final_path: Path,
     bgm_path: Path | None,
+    cut_times_ms: list[int] | None = None,
 ) -> None:
     concat_file = final_path.parent / "concat.txt"
     concat_lines = [f"file '{p.resolve()}'" for p in clip_paths]
@@ -967,22 +1175,64 @@ def assemble_final_video(
         stderr=subprocess.PIPE,
     )
 
-    if bgm_path and bgm_path.exists():
+    drone_sfx, whoosh_sfx = ensure_procedural_sfx(ASSETS_DIR / "sfx")
+    bed_path = bgm_path if (bgm_path and bgm_path.exists()) else drone_sfx
+    bed_volume = 0.09 if (bgm_path and bgm_path.exists()) else 0.06
+    cuts = [int(ms) for ms in (cut_times_ms or []) if ms > 0]
+
+    inputs = ["-i", str(merged_path)]
+    filter_parts = [f"[0:v]subtitles='{escaped_ass}'[v]"]
+    mix_labels = ["[0:a]"]
+    next_idx = 1
+
+    if bed_path and bed_path.exists():
+        inputs.extend(["-stream_loop", "-1", "-i", str(bed_path)])
+        filter_parts.append(f"[{next_idx}:a]volume={bed_volume},aloop=loop=-1:size=2e+09[bg]")
+        mix_labels.append("[bg]")
+        next_idx += 1
+
+    if whoosh_sfx and whoosh_sfx.exists() and cuts:
+        inputs.extend(["-i", str(whoosh_sfx)])
+        whoosh_idx = next_idx
+        if len(cuts) == 1:
+            filter_parts.append(f"[{whoosh_idx}:a]volume=0.14,adelay={cuts[0]}|{cuts[0]}[w0]")
+            mix_labels.append("[w0]")
+        else:
+            split_tags = "".join(f"[ws{k}]" for k in range(len(cuts)))
+            filter_parts.append(f"[{whoosh_idx}:a]asplit={len(cuts)}{split_tags}")
+            for k, ms in enumerate(cuts):
+                filter_parts.append(f"[ws{k}]volume=0.14,adelay={ms}|{ms}[w{k}]")
+                mix_labels.append(f"[w{k}]")
+
+    if len(mix_labels) == 1:
         cmd = [
             "ffmpeg",
             "-y",
-            "-i",
-            str(merged_path),
-            "-stream_loop",
-            "-1",
-            "-i",
-            str(bgm_path),
+            *inputs,
+            "-vf",
+            f"subtitles='{escaped_ass}'",
+            "-c:v",
+            "libx264",
+            "-preset",
+            "medium",
+            "-crf",
+            "20",
+            "-c:a",
+            "copy",
+            "-movflags",
+            "+faststart",
+            str(final_path),
+        ]
+    else:
+        filter_parts.append(
+            f"{''.join(mix_labels)}amix=inputs={len(mix_labels)}:duration=first:dropout_transition=2:normalize=0[a]"
+        )
+        cmd = [
+            "ffmpeg",
+            "-y",
+            *inputs,
             "-filter_complex",
-            (
-                f"[0:v]subtitles='{escaped_ass}'[v];"
-                f"[1:a]volume=0.09,aloop=loop=-1:size=2e+09[bg];"
-                f"[0:a][bg]amix=inputs=2:duration=first:dropout_transition=2[a]"
-            ),
+            ";".join(filter_parts),
             "-map",
             "[v]",
             "-map",
@@ -997,26 +1247,6 @@ def assemble_final_video(
             "aac",
             "-b:a",
             "192k",
-            "-movflags",
-            "+faststart",
-            str(final_path),
-        ]
-    else:
-        cmd = [
-            "ffmpeg",
-            "-y",
-            "-i",
-            str(merged_path),
-            "-vf",
-            f"subtitles='{escaped_ass}'",
-            "-c:v",
-            "libx264",
-            "-preset",
-            "medium",
-            "-crf",
-            "20",
-            "-c:a",
-            "copy",
             "-movflags",
             "+faststart",
             str(final_path),
@@ -1050,16 +1280,22 @@ def main() -> int:
     (run_dir / "script.json").write_text(json.dumps(script, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     print(f"[2/5] Script ready via {script['provider']} ({len(script['scenes'])} scenes)")
 
+    visual_bible = script.get("visual_bible", {})
     clip_paths: list[Path] = []
     scene_word_groups: list[dict[str, Any]] = []
+    cut_times_ms: list[int] = []
     cumulative_offset = 0.0
     image_providers: list[str] = []
     tts_providers: list[str] = []
+    qa_scores: list[dict[str, Any] | None] = []
 
     for i, scene in enumerate(script["scenes"]):
         img_path = run_dir / f"scene_{i:02d}.png"
         aud_path = run_dir / f"scene_{i:02d}.mp3"
         clip_path = run_dir / f"scene_{i:02d}.mp4"
+
+        if i > 0:
+            cut_times_ms.append(max(0, int((cumulative_offset - 0.06) * 1000)))
 
         print(f"[3/5] Scene {i + 1}/{len(script['scenes'])}: generating expressive voiceover + 3D keyframe...")
         scene_words, tts_src = synthesize_tts(
@@ -1072,8 +1308,17 @@ def main() -> int:
         if not scene_words:
             scene_words = make_fallback_words(scene["narration"], scene_dur)
 
-        img_src = generate_keyframe(i, len(script["scenes"]), scene["visual_prompt"], img_path, mock=args.mock)
+        img_src, qa_info = generate_keyframe(
+            i,
+            len(script["scenes"]),
+            scene["visual_prompt"],
+            img_path,
+            mock=args.mock,
+            visual_bible=visual_bible,
+            narration=scene["narration"],
+        )
         image_providers.append(img_src)
+        qa_scores.append(qa_info)
 
         scene_word_groups.append(
             {
@@ -1094,12 +1339,18 @@ def main() -> int:
         cumulative_offset += scene_dur + 0.14
 
     ass_path = run_dir / "captions.ass"
-    print("[4/5] Building emphasis captions + assembling final 1080x1920 MP4...")
+    print("[4/5] Building emphasis captions + SFX + assembling final 1080x1920 MP4...")
     build_ass_subtitles(scene_word_groups, ass_path)
 
     bgm_file = ASSETS_DIR / "bgm.mp3"
     final_path = run_dir / "final.mp4"
-    assemble_final_video(clip_paths, ass_path, final_path, bgm_file if bgm_file.exists() else None)
+    assemble_final_video(
+        clip_paths,
+        ass_path,
+        final_path,
+        bgm_file if bgm_file.exists() else None,
+        cut_times_ms=cut_times_ms,
+    )
 
     metadata = {
         "slug": run_slug,
@@ -1111,6 +1362,8 @@ def main() -> int:
         "llm_provider": script["provider"],
         "tts_providers": tts_providers,
         "image_providers": image_providers,
+        "visual_bible": visual_bible,
+        "qa_scores": qa_scores,
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "video_path": str(final_path),
     }

@@ -1,4 +1,13 @@
+.env
 output/
 __pycache__/
 *.pyc
-.env
+*.mp4
+*.mp3
+*.wav
+*.ass
+client_secret*.json
+token.json
+.venv/
+venv/
+.DS_Store

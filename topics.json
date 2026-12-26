@@ -1,0 +1,122 @@
+[
+  {
+    "id": "swallow-gum",
+    "topic": "What actually happens if you swallow chewing gum?",
+    "hook": "Everyone says swallowed gum stays in your stomach for seven years — here is what actually happens.",
+    "verified_facts": [
+      "Stomach acid and digestive enzymes break down sugars and flavorings, not the synthetic gum base.",
+      "The indigestible gum base moves through the digestive tract via peristalsis like insoluble fiber.",
+      "It typically exits the body within 1 to 3 days.",
+      "Only swallowing large amounts frequently or with other indigestible objects can cause a rare intestinal blockage."
+    ],
+    "status": "pending"
+  },
+  {
+    "id": "stomach-acid-self-digest",
+    "topic": "Why doesn't your stomach acid dissolve your own stomach?",
+    "hook": "Your stomach acid is strong enough to dissolve metal — so why doesn't it melt you from the inside?",
+    "verified_facts": [
+      "Gastric acid contains hydrochloric acid with a pH typically between 1.5 and 3.5.",
+      "Specialized epithelial cells secrete a thick, bicarbonate-rich mucus barrier that neutralizes acid near the lining.",
+      "Stomach lining cells also replace themselves roughly every 3 to 5 days.",
+      "If that barrier breaks down (for example due to H. pylori or overuse of NSAIDs), ulcers can form."
+    ],
+    "status": "pending"
+  },
+  {
+    "id": "knuckle-cracking",
+    "topic": "What actually makes the popping sound when you crack your knuckles?",
+    "hook": "That loud pop when you crack your knuckles isn't your bones grinding together.",
+    "verified_facts": [
+      "Synovial fluid lubricates finger joints and contains dissolved gases.",
+      "Pulling the joint apart lowers pressure, rapidly forming a gas bubble (cavitation).",
+      "MRI studies show the popping sound corresponds closely to the formation of the cavity inside the fluid.",
+      "Research has found no link between habitual knuckle cracking and arthritis, though it may temporarily reduce grip strength if done aggressively."
+    ],
+    "status": "pending"
+  },
+  {
+    "id": "brain-freeze",
+    "topic": "Why does ice cream give you a sudden brain freeze?",
+    "hook": "Your brain doesn't actually freeze during a brain freeze — your roof of the mouth tricks it.",
+    "verified_facts": [
+      "Brain freeze is medically called sphenopalatine ganglioneuralgia.",
+      "Cold food hits the palate, rapidly constricting and then dilating blood vessels to restore warmth.",
+      "This sudden blood vessel change triggers pain receptors connected to the trigeminal nerve.",
+      "Because the trigeminal nerve also sends signals from the forehead, the brain misinterprets the pain as coming from your head (referred pain)."
+    ],
+    "status": "pending"
+  },
+  {
+    "id": "pins-and-needles",
+    "topic": "Why does your foot feel like pins and needles when it wakes up?",
+    "hook": "That electric tingling when your foot falls asleep isn't actually caused by stopping blood flow alone.",
+    "verified_facts": [
+      "Temporary paresthesia occurs mainly from prolonged pressure compressing nerves and local microvessels.",
+      "When pressure is released, sensory nerves misfire rapidly as normal signaling restarts.",
+      "Different nerve fibers recover at slightly different speeds, creating tingling, prickling, and numbness sensations.",
+      "Moving around restores nerve signaling within minutes; persistent unexplained numbness warrants medical evaluation."
+    ],
+    "status": "pending"
+  },
+  {
+    "id": "hiccups",
+    "topic": "What actually causes hiccups inside your chest?",
+    "hook": "A hiccup is basically your diaphragm throwing a sudden, involuntary spasm.",
+    "verified_facts": [
+      "The diaphragm is a dome-shaped muscle beneath the lungs that contracts when you inhale.",
+      "Irritation of the vagus or phrenic nerves can trigger a sudden involuntary diaphragm spasm.",
+      "Air rushes in abruptly, causing the vocal cords (glottis) to snap shut, making the 'hic' sound.",
+      "Most hiccups stop on their own within minutes; hiccups lasting more than 48 hours should be checked by a doctor."
+    ],
+    "status": "pending"
+  },
+  {
+    "id": "goosebumps",
+    "topic": "Why do humans still get goosebumps when we barely have fur?",
+    "hook": "Goosebumps are a leftover survival reflex designed for animals with thick fur.",
+    "verified_facts": [
+      "Tiny muscles called arrector pili sit at the base of each hair follicle.",
+      "Cold temperatures or strong emotions trigger adrenaline via the sympathetic nervous system.",
+      "These muscles contract, pulling hair upright and creating tiny bumps on the skin.",
+      "In furry mammals, raised fur traps insulating air and makes the animal look larger to predators."
+    ],
+    "status": "pending"
+  },
+  {
+    "id": "sneezing-eyes-open",
+    "topic": "What happens if you force your eyes open while sneezing?",
+    "hook": "No, your eyeballs won't actually pop out if you sneeze with your eyes open.",
+    "verified_facts": [
+      "Closing your eyes during a sneeze is an involuntary protective reflex managed by the brainstem.",
+      "Extraocular muscles and eyelids securely hold the eyeball in the orbit.",
+      "Pressure from a sneeze does not build behind the eye socket strongly enough to dislodge the eye.",
+      "However, forcefully holding in a sneeze can spike airway and ear pressure and rarely cause injury."
+    ],
+    "status": "pending"
+  },
+  {
+    "id": "stomach-growling",
+    "topic": "Why does your stomach growl even when you're not hungry?",
+    "hook": "Your stomach doesn't just growl for food — sometimes it's running a self-cleaning cycle.",
+    "verified_facts": [
+      "Stomach growling is medically called borborygmi.",
+      "Smooth muscles squeeze gas, fluid, and food along the digestive tract in waves called peristalsis.",
+      "Hours after eating, the migrating motor complex sweeps leftover particles through the empty stomach and small intestine.",
+      "Without solid food to muffle the sound, the hollow organs amplify the gurgling."
+    ],
+    "status": "pending"
+  },
+  {
+    "id": "deja-vu-brain",
+    "topic": "What happens inside your brain during déjà vu?",
+    "hook": "Déjà vu happens when your brain briefly feels a memory signal that shouldn't exist.",
+    "verified_facts": [
+      "Déjà vu is a fleeting sensation that a brand-new experience has happened before.",
+      "Neuroscientists think it involves a brief mismatch between memory-familiarity circuits (like the temporal lobe) and executive fact-checking regions (frontal lobe).",
+      "The frontal cortex typically steps in to confirm the event is actually new, creating the eerie feeling.",
+      "Occasional déjà vu is common and harmless, though frequent episodes with other symptoms warrant medical review."
+    ],
+    "status": "pending"
+  }
+]

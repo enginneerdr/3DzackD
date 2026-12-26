@@ -1,0 +1,117 @@
+name: Daily Zack D Style Health Short
+
+on:
+  schedule:
+    # Runs daily at 12:30 UTC (6:00 PM IST)
+    - cron: "30 12 * * *"
+  workflow_dispatch:
+    inputs:
+      topic:
+        description: "Optional custom topic (leave blank to pick next pending topic from topics.json)"
+        required: false
+        type: string
+        default: ""
+      mock:
+        description: "Test run without API keys (renders mock 3D keyframes + real voiceover/captions)"
+        required: false
+        type: boolean
+        default: false
+      upload_youtube:
+        description: "Upload directly to YouTube (requires YT_* secrets)"
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: daily-health-short
+  cancel-in-progress: false
+
+jobs:
+  build-short:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install FFmpeg and caption fonts
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg fonts-dejavu-core
+
+      - name: Install Python dependencies
+        run: pip install --no-cache-dir -r requirements.txt
+
+      - name: Generate Short video
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-2.5-flash' }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          GROQ_MODEL: ${{ vars.GROQ_MODEL || 'llama-3.3-70b-versatile' }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          OPENROUTER_MODEL: ${{ vars.OPENROUTER_MODEL || 'openrouter/free' }}
+          CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          CF_IMAGE_MODEL: ${{ vars.CF_IMAGE_MODEL || '@cf/black-forest-labs/flux-1-schnell' }}
+          POLLINATIONS_API_KEY: ${{ secrets.POLLINATIONS_API_KEY }}
+          TTS_VOICE: ${{ vars.TTS_VOICE || 'en-US-ChristopherNeural' }}
+          TTS_RATE: ${{ vars.TTS_RATE || '+10%' }}
+          TTS_PITCH: ${{ vars.TTS_PITCH || '-2Hz' }}
+          TOPIC_INPUT: ${{ inputs.topic }}
+          MOCK_MODE: ${{ inputs.mock }}
+        run: |
+          CMD=(python scripts/generate_short.py)
+          if [ -n "$TOPIC_INPUT" ]; then
+            CMD+=(--topic "$TOPIC_INPUT")
+          fi
+          if [ "$MOCK_MODE" = "true" ]; then
+            CMD+=(--mock)
+          else
+            CMD+=(--mark-done)
+          fi
+          "${CMD[@]}"
+
+      - name: Upload video artifact for preview/download
+        uses: actions/upload-artifact@v4
+        with:
+          name: health-short-${{ github.run_number }}
+          path: |
+            output/*/final.mp4
+            output/*/metadata.json
+            output/*/script.json
+            output/*/captions.ass
+          retention-days: 14
+
+      - name: Upload to YouTube (optional)
+        if: >-
+          (github.event_name == 'schedule' && secrets.YT_REFRESH_TOKEN != '') ||
+          (github.event_name == 'workflow_dispatch' && inputs.upload_youtube == true)
+        env:
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+          YT_PRIVACY: ${{ vars.YT_PRIVACY || 'unlisted' }}
+        run: python scripts/upload_youtube.py
+
+      - name: Commit updated topics.json
+        if: inputs.mock != true
+        run: |
+          if git diff --quiet topics.json; then
+            echo "No changes to topics.json"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add topics.json
+          git commit -m "chore: mark generated health short topic as done [skip ci]"
+          git push

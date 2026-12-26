@@ -1019,10 +1019,16 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 
         for i in range(0, len(words), words_per_chunk):
             chunk = words[i : i + words_per_chunk]
+            next_chunk_start = words[i + words_per_chunk]["start"] if i + words_per_chunk < len(words) else None
             for active_offset, active_word in enumerate(chunk):
                 ev_start = active_word["start"]
-                ev_end = chunk[active_offset + 1]["start"] if active_offset + 1 < len(chunk) else active_word["end"]
-                ev_end = max(ev_end, ev_start + 0.08)
+                if active_offset + 1 < len(chunk):
+                    ev_end = chunk[active_offset + 1]["start"]
+                else:
+                    ev_end = active_word["end"]
+                    if next_chunk_start is not None:
+                        ev_end = min(ev_end, next_chunk_start)
+                ev_end = max(ev_end, ev_start + 0.04)
 
                 rendered_parts = []
                 for j, w in enumerate(chunk):

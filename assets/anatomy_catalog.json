@@ -1,0 +1,181 @@
+{
+  "_meta": {
+    "source": "BodyParts3D (© The Database Center for Life Science, CC BY 4.0)",
+    "license_url": "https://dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html",
+    "base_url": "https://raw.githubusercontent.com/Kevin-Mattheus-Moerman/BodyParts3D/master/assets/BodyParts3D_data/stl/{fma}.stl",
+    "attribution": "3D anatomy meshes: BodyParts3D, © The Database Center for Life Science, CC BY 4.0"
+  },
+  "topics": {
+    "stomach-acid-self-digest": {
+      "label": "Human Stomach & Esophagus Cutaway",
+      "accent": "gastric_fluid",
+      "cutaway_parts": ["FMA7148"],
+      "cutaway_axis": "Y",
+      "cutaway_side": "min",
+      "cutaway_ratio": 0.28,
+      "focus_parts": ["FMA7148"],
+      "parts": [
+        { "fma": "FMA7148", "name": "stomach", "role": "hero", "color": "#C95A5E", "roughness": 0.26, "sss": 0.36, "alpha": 1.0 },
+        { "fma": "FMA7131", "name": "esophagus", "role": "context", "color": "#B8606A", "roughness": 0.32, "sss": 0.28, "alpha": 1.0 },
+        { "fma": "FMA7206", "name": "duodenum", "role": "context", "color": "#B66A60", "roughness": 0.32, "sss": 0.26, "alpha": 1.0 }
+      ]
+    },
+    "swallow-gum": {
+      "label": "Human Digestive Tract (Esophagus, Stomach & Small Intestine)",
+      "accent": "gum_wad",
+      "cutaway_parts": ["FMA7148"],
+      "cutaway_axis": "Y",
+      "cutaway_side": "min",
+      "cutaway_ratio": 0.28,
+      "focus_parts": ["FMA7148", "FMA7206"],
+      "parts": [
+        { "fma": "FMA7148", "name": "stomach", "role": "hero", "color": "#CA5C62", "roughness": 0.26, "sss": 0.36, "alpha": 1.0 },
+        { "fma": "FMA7131", "name": "esophagus", "role": "context", "color": "#BC646E", "roughness": 0.32, "sss": 0.25, "alpha": 1.0 },
+        { "fma": "FMA7206", "name": "duodenum", "role": "context", "color": "#C47366", "roughness": 0.32, "sss": 0.25, "alpha": 1.0 },
+        { "fma": "FMA7207", "name": "jejunum", "role": "context", "color": "#C87A6E", "roughness": 0.34, "sss": 0.22, "alpha": 1.0 },
+        { "fma": "FMA7208", "name": "ileum", "role": "context", "color": "#B96E64", "roughness": 0.35, "sss": 0.20, "alpha": 1.0 }
+      ]
+    },
+    "stomach-growling": {
+      "label": "Stomach & Small Intestine Peristalsis",
+      "accent": "gastric_fluid",
+      "cutaway_parts": ["FMA7148"],
+      "cutaway_axis": "Y",
+      "cutaway_side": "min",
+      "cutaway_ratio": 0.28,
+      "focus_parts": ["FMA7148", "FMA7207"],
+      "parts": [
+        { "fma": "FMA7148", "name": "stomach", "role": "hero", "color": "#C95A5E", "roughness": 0.26, "sss": 0.36, "alpha": 1.0 },
+        { "fma": "FMA7131", "name": "esophagus", "role": "context", "color": "#B8606A", "roughness": 0.33, "sss": 0.25, "alpha": 1.0 },
+        { "fma": "FMA7206", "name": "duodenum", "role": "context", "color": "#C47366", "roughness": 0.32, "sss": 0.25, "alpha": 1.0 },
+        { "fma": "FMA7207", "name": "jejunum", "role": "secondary", "color": "#CC7B6F", "roughness": 0.33, "sss": 0.24, "alpha": 1.0 },
+        { "fma": "FMA7208", "name": "ileum", "role": "context", "color": "#B86C62", "roughness": 0.35, "sss": 0.20, "alpha": 1.0 }
+      ]
+    },
+    "knuckle-cracking": {
+      "label": "Right Hand Metacarpophalangeal Knuckle Joint",
+      "accent": "cavitation_bubble",
+      "cutaway_parts": [],
+      "focus_parts": ["FMA24466", "FMA24451"],
+      "joint_pair": ["FMA24466", "FMA24451"],
+      "parts": [
+        { "fma": "FMA24466", "name": "right 2nd metacarpal", "role": "hero", "color": "#EDE5D2", "roughness": 0.28, "sss": 0.14, "alpha": 1.0 },
+        { "fma": "FMA24451", "name": "proximal phalanx right index", "role": "hero", "color": "#EFE8D6", "roughness": 0.28, "sss": 0.14, "alpha": 1.0 },
+        { "fma": "FMA24455", "name": "middle phalanx right index", "role": "context", "color": "#DCD3BE", "roughness": 0.34, "sss": 0.10, "alpha": 1.0 },
+        { "fma": "FMA24460", "name": "distal phalanx right index", "role": "context", "color": "#D4CBB6", "roughness": 0.34, "sss": 0.10, "alpha": 1.0 },
+        { "fma": "FMA24464", "name": "right 1st metacarpal", "role": "context", "color": "#B4AB97", "roughness": 0.40, "sss": 0.08, "alpha": 1.0 },
+        { "fma": "FMA24468", "name": "right 3rd metacarpal", "role": "context", "color": "#BCB39E", "roughness": 0.40, "sss": 0.08, "alpha": 1.0 },
+        { "fma": "FMA24452", "name": "proximal phalanx right middle", "role": "context", "color": "#BCB39E", "roughness": 0.40, "sss": 0.08, "alpha": 1.0 },
+        { "fma": "FMA24470", "name": "right 4th metacarpal", "role": "context", "color": "#9F9785", "roughness": 0.44, "sss": 0.06, "alpha": 1.0 },
+        { "fma": "FMA24453", "name": "proximal phalanx right ring", "role": "context", "color": "#9F9785", "roughness": 0.44, "sss": 0.06, "alpha": 1.0 },
+        { "fma": "FMA24472", "name": "right 5th metacarpal", "role": "context", "color": "#8E8776", "roughness": 0.46, "sss": 0.06, "alpha": 1.0 },
+        { "fma": "FMA24454", "name": "proximal phalanx right little", "role": "context", "color": "#8E8776", "roughness": 0.46, "sss": 0.06, "alpha": 1.0 }
+      ]
+    },
+    "hiccups": {
+      "label": "Diaphragm Dome, Trachea & Lungs",
+      "accent": "diaphragm_spasm",
+      "cutaway_parts": [],
+      "focus_parts": ["FMA13295", "FMA7394"],
+      "parts": [
+        { "fma": "FMA13295", "name": "diaphragm", "role": "hero", "color": "#BF4B4F", "roughness": 0.30, "sss": 0.30, "alpha": 1.0 },
+        { "fma": "FMA7394", "name": "trachea", "role": "secondary", "color": "#DCD6CC", "roughness": 0.32, "sss": 0.18, "alpha": 1.0 },
+        { "fma": "FMA7333", "name": "upper lobe right lung", "role": "context", "color": "#D4888E", "roughness": 0.36, "sss": 0.32, "alpha": 0.42 },
+        { "fma": "FMA7337", "name": "lower lobe right lung", "role": "context", "color": "#CC7D84", "roughness": 0.36, "sss": 0.32, "alpha": 0.42 },
+        { "fma": "FMA7370", "name": "upper lobe left lung", "role": "context", "color": "#D4888E", "roughness": 0.36, "sss": 0.32, "alpha": 0.42 },
+        { "fma": "FMA7371", "name": "lower lobe left lung", "role": "context", "color": "#CC7D84", "roughness": 0.36, "sss": 0.32, "alpha": 0.42 }
+      ]
+    },
+    "brain-freeze": {
+      "label": "Palate, Maxilla & Frontal Brain Regions",
+      "accent": "nerve_pulse",
+      "cutaway_parts": [],
+      "focus_parts": ["FMA72653", "FMA72654", "FMA53655"],
+      "parts": [
+        { "fma": "FMA72653", "name": "right superior frontal gyrus", "role": "hero", "color": "#D99AA0", "roughness": 0.30, "sss": 0.34, "alpha": 1.0 },
+        { "fma": "FMA72654", "name": "left superior frontal gyrus", "role": "hero", "color": "#D99AA0", "roughness": 0.30, "sss": 0.34, "alpha": 1.0 },
+        { "fma": "FMA72655", "name": "right middle frontal gyrus", "role": "secondary", "color": "#CF8D94", "roughness": 0.32, "sss": 0.30, "alpha": 1.0 },
+        { "fma": "FMA72656", "name": "left middle frontal gyrus", "role": "secondary", "color": "#CF8D94", "roughness": 0.32, "sss": 0.30, "alpha": 1.0 },
+        { "fma": "FMA72685", "name": "right middle temporal gyrus", "role": "context", "color": "#C4848B", "roughness": 0.34, "sss": 0.25, "alpha": 0.90 },
+        { "fma": "FMA72686", "name": "left middle temporal gyrus", "role": "context", "color": "#C4848B", "roughness": 0.34, "sss": 0.25, "alpha": 0.90 },
+        { "fma": "FMA67944", "name": "cerebellum", "role": "context", "color": "#B97D82", "roughness": 0.38, "sss": 0.22, "alpha": 0.90 },
+        { "fma": "FMA53655", "name": "right palatine bone", "role": "secondary", "color": "#7FD8FF", "roughness": 0.26, "sss": 0.18, "alpha": 1.0 },
+        { "fma": "FMA53656", "name": "left palatine bone", "role": "secondary", "color": "#7FD8FF", "roughness": 0.26, "sss": 0.18, "alpha": 1.0 },
+        { "fma": "FMA53649", "name": "right maxilla", "role": "context", "color": "#DED6C4", "roughness": 0.36, "sss": 0.12, "alpha": 0.45 },
+        { "fma": "FMA53650", "name": "left maxilla", "role": "context", "color": "#DED6C4", "roughness": 0.36, "sss": 0.12, "alpha": 0.45 },
+        { "fma": "FMA52734", "name": "frontal bone", "role": "context", "color": "#DED6C4", "roughness": 0.38, "sss": 0.10, "alpha": 0.28 }
+      ]
+    },
+    "deja-vu-brain": {
+      "label": "Hippocampus, Temporal & Frontal Memory Circuits",
+      "accent": "memory_spark",
+      "cutaway_parts": [],
+      "focus_parts": ["FMA72713", "FMA72714", "FMA72653"],
+      "parts": [
+        { "fma": "FMA72713", "name": "right hippocampus", "role": "hero", "color": "#FFB83D", "roughness": 0.22, "sss": 0.32, "alpha": 1.0 },
+        { "fma": "FMA72714", "name": "left hippocampus", "role": "hero", "color": "#FFB83D", "roughness": 0.22, "sss": 0.32, "alpha": 1.0 },
+        { "fma": "FMA72832", "name": "right amygdala", "role": "secondary", "color": "#FF7A52", "roughness": 0.24, "sss": 0.30, "alpha": 1.0 },
+        { "fma": "FMA72833", "name": "left amygdala", "role": "secondary", "color": "#FF7A52", "roughness": 0.24, "sss": 0.30, "alpha": 1.0 },
+        { "fma": "FMA72653", "name": "right superior frontal gyrus", "role": "secondary", "color": "#5BD4FF", "roughness": 0.28, "sss": 0.34, "alpha": 0.55 },
+        { "fma": "FMA72654", "name": "left superior frontal gyrus", "role": "secondary", "color": "#5BD4FF", "roughness": 0.28, "sss": 0.34, "alpha": 0.55 },
+        { "fma": "FMA72685", "name": "right middle temporal gyrus", "role": "context", "color": "#C98D96", "roughness": 0.36, "sss": 0.26, "alpha": 0.32 },
+        { "fma": "FMA72686", "name": "left middle temporal gyrus", "role": "context", "color": "#C98D96", "roughness": 0.36, "sss": 0.26, "alpha": 0.32 },
+        { "fma": "FMA67943", "name": "pons", "role": "context", "color": "#C69092", "roughness": 0.36, "sss": 0.24, "alpha": 0.85 },
+        { "fma": "FMA67944", "name": "cerebellum", "role": "context", "color": "#B88187", "roughness": 0.38, "sss": 0.22, "alpha": 0.55 }
+      ]
+    },
+    "pins-and-needles": {
+      "label": "Right Foot & Ankle Sensory Nerve Pathway",
+      "accent": "nerve_pulse",
+      "cutaway_parts": [],
+      "focus_parts": ["FMA24507", "FMA24497", "FMA24482"],
+      "parts": [
+        { "fma": "FMA24497", "name": "right calcaneus", "role": "hero", "color": "#E5DDC7", "roughness": 0.35, "sss": 0.14, "alpha": 1.0 },
+        { "fma": "FMA24482", "name": "right talus", "role": "hero", "color": "#E5DDC7", "roughness": 0.35, "sss": 0.14, "alpha": 1.0 },
+        { "fma": "FMA24500", "name": "navicular bone right foot", "role": "secondary", "color": "#DFD6BF", "roughness": 0.36, "sss": 0.14, "alpha": 1.0 },
+        { "fma": "FMA24528", "name": "right cuboid bone", "role": "secondary", "color": "#DFD6BF", "roughness": 0.36, "sss": 0.14, "alpha": 1.0 },
+        { "fma": "FMA24507", "name": "right 1st metatarsal", "role": "hero", "color": "#E7DFC9", "roughness": 0.34, "sss": 0.14, "alpha": 1.0 },
+        { "fma": "FMA24509", "name": "right 2nd metatarsal", "role": "secondary", "color": "#E2DAC4", "roughness": 0.35, "sss": 0.12, "alpha": 1.0 },
+        { "fma": "FMA24511", "name": "right 3rd metatarsal", "role": "secondary", "color": "#DED5BF", "roughness": 0.36, "sss": 0.12, "alpha": 1.0 },
+        { "fma": "FMA43253", "name": "proximal phalanx right big toe", "role": "secondary", "color": "#E2DAC4", "roughness": 0.35, "sss": 0.12, "alpha": 1.0 },
+        { "fma": "FMA32650", "name": "distal phalanx right big toe", "role": "context", "color": "#DDD4BE", "roughness": 0.36, "sss": 0.10, "alpha": 1.0 },
+        { "fma": "FMA32634", "name": "proximal phalanx right 2nd toe", "role": "context", "color": "#DDD4BE", "roughness": 0.38, "sss": 0.10, "alpha": 1.0 },
+        { "fma": "FMA32636", "name": "proximal phalanx right 3rd toe", "role": "context", "color": "#DDD4BE", "roughness": 0.38, "sss": 0.10, "alpha": 1.0 },
+        { "fma": "FMA22544", "name": "right tibialis anterior", "role": "context", "color": "#BF5459", "roughness": 0.34, "sss": 0.25, "alpha": 0.48 }
+      ]
+    },
+    "sneezing-eyes-open": {
+      "label": "Eyeball, Optic Nerve & Orbital Muscles",
+      "accent": "airflow_burst",
+      "cutaway_parts": [],
+      "focus_parts": ["FMA12513", "FMA50875"],
+      "parts": [
+        { "fma": "FMA12513", "name": "eyeball", "role": "hero", "color": "#F0EFEA", "roughness": 0.14, "sss": 0.24, "alpha": 1.0 },
+        { "fma": "FMA50875", "name": "right optic nerve", "role": "secondary", "color": "#F2CF78", "roughness": 0.28, "sss": 0.22, "alpha": 1.0 },
+        { "fma": "FMA50878", "name": "left optic nerve", "role": "secondary", "color": "#F2CF78", "roughness": 0.28, "sss": 0.22, "alpha": 1.0 },
+        { "fma": "FMA46782", "name": "right orbicularis oculi orbital", "role": "context", "color": "#C15559", "roughness": 0.34, "sss": 0.26, "alpha": 0.72 },
+        { "fma": "FMA46783", "name": "left orbicularis oculi orbital", "role": "context", "color": "#C15559", "roughness": 0.34, "sss": 0.26, "alpha": 0.72 },
+        { "fma": "FMA52892", "name": "right zygomatic bone", "role": "context", "color": "#DFD7C4", "roughness": 0.36, "sss": 0.12, "alpha": 0.55 },
+        { "fma": "FMA52893", "name": "left zygomatic bone", "role": "context", "color": "#DFD7C4", "roughness": 0.36, "sss": 0.12, "alpha": 0.55 },
+        { "fma": "FMA52734", "name": "frontal bone", "role": "context", "color": "#DDD5C2", "roughness": 0.38, "sss": 0.10, "alpha": 0.35 }
+      ]
+    },
+    "goosebumps": {
+      "label": "Skin Dermis, Hair Follicle & Arrector Pili Muscle",
+      "procedural": "skin_follicle",
+      "accent": "arrector_pili",
+      "parts": []
+    }
+  },
+  "keyword_fallbacks": [
+    { "keywords": ["stomach", "gastric", "acid", "ulcer", "digest"], "topic_id": "stomach-acid-self-digest" },
+    { "keywords": ["gum", "swallow", "intestine", "gut", "bowel"], "topic_id": "swallow-gum" },
+    { "keywords": ["knuckle", "crack", "finger", "joint", "hand"], "topic_id": "knuckle-cracking" },
+    { "keywords": ["hiccup", "diaphragm", "lung", "breathe", "trachea"], "topic_id": "hiccups" },
+    { "keywords": ["brain freeze", "palate", "cold", "trigeminal", "headache"], "topic_id": "brain-freeze" },
+    { "keywords": ["deja vu", "déjà vu", "memory", "brain", "hippocampus"], "topic_id": "deja-vu-brain" },
+    { "keywords": ["pins and needles", "foot", "tingl", "numb", "nerve"], "topic_id": "pins-and-needles" },
+    { "keywords": ["sneeze", "eye", "eyeball", "blink"], "topic_id": "sneezing-eyes-open" },
+    { "keywords": ["goosebump", "skin", "hair", "follicle", "shiver"], "topic_id": "goosebumps" }
+  ]
+}

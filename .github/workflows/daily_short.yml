@@ -32,7 +32,7 @@ concurrency:
 jobs:
   build-short:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
 
     steps:
       - name: Checkout repository
@@ -44,10 +44,10 @@ jobs:
           python-version: "3.12"
           cache: "pip"
 
-      - name: Install FFmpeg and caption fonts
+      - name: Install Blender, FFmpeg, and caption fonts
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq ffmpeg fonts-dejavu-core
+          sudo apt-get install -y -qq ffmpeg fonts-dejavu-core blender
 
       - name: Install Python dependencies
         run: pip install -r requirements.txt
@@ -67,11 +67,16 @@ jobs:
           CF_IMAGE_MODEL: ${{ vars.CF_IMAGE_MODEL || '@cf/black-forest-labs/flux-1-schnell' }}
           POLLINATIONS_API_KEY: ${{ secrets.POLLINATIONS_API_KEY }}
           POLLINATIONS_IMAGE_MODEL: ${{ vars.POLLINATIONS_IMAGE_MODEL || 'flux' }}
+          VISUAL_ENGINE: ${{ vars.VISUAL_ENGINE || 'blender' }}
+          BLENDER_SAMPLES: ${{ vars.BLENDER_SAMPLES || '24' }}
+          BLENDER_FRAMES_PER_SCENE: ${{ vars.BLENDER_FRAMES_PER_SCENE || '1' }}
           TTS_ENGINE: ${{ vars.TTS_ENGINE || 'auto' }}
-          ORPHEUS_VOICE: ${{ vars.ORPHEUS_VOICE || 'troy' }}
+          ORPHEUS_VOICE: ${{ vars.ORPHEUS_VOICE || 'daniel' }}
+          VOICE_PITCH_FACTOR: ${{ vars.VOICE_PITCH_FACTOR || '1.06' }}
+          VOICE_TEMPO: ${{ vars.VOICE_TEMPO || '1.04' }}
           TTS_VOICE: ${{ vars.TTS_VOICE || 'en-US-AndrewMultilingualNeural' }}
-          TTS_RATE: ${{ vars.TTS_RATE || '+8%' }}
-          TTS_PITCH: ${{ vars.TTS_PITCH || '-1Hz' }}
+          TTS_RATE: ${{ vars.TTS_RATE || '+12%' }}
+          TTS_PITCH: ${{ vars.TTS_PITCH || '+8Hz' }}
           TOPIC_INPUT: ${{ inputs.topic }}
           MOCK_MODE: ${{ inputs.mock }}
         run: |

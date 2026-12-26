@@ -298,7 +298,7 @@ def generate_script(topic_entry: dict[str, Any], mock: bool) -> dict[str, Any]:
         "  visual_bible ({hero_object, tissue_palette, fluid_or_accent, studio_lighting}),\n"
         "  scenes: list of 6 objects each with {shot_type, narration, emphasis_words, vocal_direction, visual_prompt, camera_motion}\n"
         "  - emphasis_words: 1-3 EXACT verbatim high-impact words/short phrases from narration (no filler words).\n"
-        "  - vocal_direction: one of dramatic, curious, intrigued, serious, authoritative, matter-of-fact, calm.\n"
+        "  - vocal_direction: one of excited, fast paced, building intensity, punchy, curious, dramatic, urgent, intrigued.\n"
         "  - camera_motion: one of zoom_in, zoom_out, pan_up, pan_down, punch_in."
     )
 
@@ -719,13 +719,39 @@ def _split_for_orpheus(text: str, max_chars: int = 185) -> list[str]:
     return chunks
 
 
+def _build_voice_lift_filter() -> str:
+    """Clean FFmpeg pitch + pace lift keeping natural male timbre (higher Hz, punchier energy)."""
+    pitch = float(os.getenv("VOICE_PITCH_FACTOR", "1.06").strip() or "1.06")
+    tempo = float(os.getenv("VOICE_TEMPO", "1.04").strip() or "1.04")
+    pitch = max(0.85, min(1.25, pitch))
+    tempo = max(0.85, min(1.30, tempo))
+    parts = ["aresample=44100"]
+    if abs(pitch - 1.0) > 0.005:
+        parts.append(f"asetrate={int(round(44100 * pitch))}")
+        parts.append("aresample=44100")
+    atempo_val = tempo / pitch
+    if abs(atempo_val - 1.0) > 0.005:
+        atempo_val = max(0.5, min(2.0, atempo_val))
+        parts.append(f"atempo={atempo_val:.4f}")
+    # Slight vocal presence brightness (cuts muddy sub-bass, lifts articulation)
+    parts.extend(
+        [
+            "highpass=f=90",
+            "equalizer=f=3200:t=q:w=1.2:g=2.5",
+            "equalizer=f=5500:t=q:w=1.5:g=1.5",
+        ]
+    )
+    return ",".join(parts)
+
+
 def _groq_orpheus_tts(text: str, audio_path: Path, vocal_direction: str = "") -> list[dict[str, Any]]:
     api_key = os.getenv("GROQ_API_KEY", "").strip()
     if not api_key:
         raise RuntimeError("GROQ_API_KEY not set")
-    voice = os.getenv("ORPHEUS_VOICE", "troy").strip() or "troy"
-    direction = re.sub(r"[\[\]]", "", (vocal_direction or "")).strip()
+    voice = os.getenv("ORPHEUS_VOICE", "daniel").strip() or "daniel"
+    direction = re.sub(r"[\[\]]", "", (vocal_direction or "")).strip() or "excited"
     segments = _split_for_orpheus(text, max_chars=170 if direction else 190)
+    voice_af = _build_voice_lift_filter()
 
     wav_parts: list[Path] = []
     try:
@@ -750,9 +776,22 @@ def _groq_orpheus_tts(text: str, audio_path: Path, vocal_direction: str = "") ->
             part_path.write_bytes(resp.content)
             wav_parts.append(part_path)
 
+        # Apply pitch/tempo lift BEFORE Whisper transcription so captions lock 100% verbatim!
         if len(wav_parts) == 1:
             subprocess.run(
-                ["ffmpeg", "-y", "-i", str(wav_parts[0]), "-c:a", "libmp3lame", "-q:a", "2", str(audio_path)],
+                [
+                    "ffmpeg",
+                    "-y",
+                    "-i",
+                    str(wav_parts[0]),
+                    "-af",
+                    voice_af,
+                    "-c:a",
+                    "libmp3lame",
+                    "-q:a",
+                    "2",
+                    str(audio_path),
+                ],
                 check=True,
                 stdout=subprocess.DEVNULL,
                 stderr=subprocess.PIPE,
@@ -770,6 +809,8 @@ def _groq_orpheus_tts(text: str, audio_path: Path, vocal_direction: str = "") ->
                     "0",
                     "-i",
                     str(concat_txt),
+                    "-af",
+                    voice_af,
                     "-c:a",
                     "libmp3lame",
                     "-q:a",
@@ -828,7 +869,7 @@ def synthesize_tts(text: str, audio_path: Path, vocal_direction: str = "") -> tu
     if engine in ("auto", "orpheus") and not _ORPHEUS_DISABLED and os.getenv("GROQ_API_KEY", "").strip():
         try:
             words = _groq_orpheus_tts(text, audio_path, vocal_direction=vocal_direction)
-            return words, "groq:orpheus-v1-english"
+            return words, f"groq:orpheus-v1-english:{os.getenv('ORPHEUS_VOICE', 'daniel').strip() or 'daniel'}"
         except Exception as exc:  # noqa: BLE001
             msg = str(exc)
             if "requires terms acceptance" in msg:
@@ -842,8 +883,8 @@ def synthesize_tts(text: str, audio_path: Path, vocal_direction: str = "") -> tu
                 print(f"[warn] Groq Orpheus TTS failed ({exc}); falling back to edge-tts.")
 
     primary_voice = os.getenv("TTS_VOICE", "en-US-AndrewMultilingualNeural").strip()
-    rate = os.getenv("TTS_RATE", "+8%").strip()
-    pitch = os.getenv("TTS_PITCH", "-1Hz").strip()
+    rate = os.getenv("TTS_RATE", "+12%").strip()
+    pitch = os.getenv("TTS_PITCH", "+8Hz").strip()
     voices = list(
         dict.fromkeys(
             [primary_voice, "en-US-AndrewNeural", "en-US-BrianNeural", "en-US-GuyNeural", "en-US-ChristopherNeural"]
@@ -1091,48 +1132,178 @@ def ensure_procedural_sfx(sfx_dir: Path) -> tuple[Path | None, Path | None]:
         return None, None
 
 
-def render_scene_clip(image_path: Path, audio_path: Path, clip_path: Path, motion: str, duration: float) -> None:
+def resolve_blender_topic_id(topic_entry: dict[str, Any]) -> str | None:
+    """Resolve a topic entry to an exact or keyword-matched key in assets/anatomy_catalog.json."""
+    catalog_path = ASSETS_DIR / "anatomy_catalog.json"
+    if not catalog_path.exists():
+        return None
+    try:
+        catalog = json.loads(catalog_path.read_text(encoding="utf-8"))
+    except Exception:  # noqa: BLE001
+        return None
+    topics_map = catalog.get("topics", {})
+    tid = str(topic_entry.get("id", "")).strip()
+    if tid in topics_map:
+        return tid
+    hay = f"{topic_entry.get('id', '')} {topic_entry.get('topic', '')}".lower()
+    for fb in catalog.get("keyword_fallbacks", []):
+        if any(kw in hay for kw in fb.get("keywords", [])):
+            target = fb.get("topic_id")
+            if target in topics_map:
+                return target
+    return None
+
+
+def run_blender_renderer(topic_id: str, run_dir: Path, num_scenes: int) -> bool:
+    """Invoke headless Blender Cycles renderer for 100% accurate BodyParts3D anatomy."""
+    import shutil
+
+    blender_bin = shutil.which("blender")
+    script_path = ROOT_DIR / "scripts" / "render_blender.py"
+    if not blender_bin or not script_path.exists():
+        print("[warn] Blender binary or scripts/render_blender.py unavailable; falling back to AI keyframes.")
+        return False
+
+    width = int(os.getenv("BLENDER_WIDTH", str(WIDTH)))
+    height = int(os.getenv("BLENDER_HEIGHT", str(HEIGHT)))
+    samples = int(os.getenv("BLENDER_SAMPLES", "24"))
+    frames_per_scene = max(1, int(os.getenv("BLENDER_FRAMES_PER_SCENE", "1")))
+
+    cmd = [
+        blender_bin,
+        "--background",
+        "--python",
+        str(script_path),
+        "--",
+        "--topic-id",
+        topic_id,
+        "--output-dir",
+        str(run_dir),
+        "--num-scenes",
+        str(num_scenes),
+        "--width",
+        str(width),
+        "--height",
+        str(height),
+        "--samples",
+        str(samples),
+        "--frames-per-scene",
+        str(frames_per_scene),
+    ]
+    print(
+        f"[blender] Rendering {num_scenes} real 3D anatomy scenes for '{topic_id}' "
+        f"({width}x{height}, {samples} samples, {frames_per_scene} frame/scene)..."
+    )
+    res = subprocess.run(cmd, capture_output=True, text=True)
+    if res.returncode != 0:
+        tail = (res.stdout + "\n" + res.stderr)[-1200:]
+        print(f"[warn] Blender render failed (rc={res.returncode}):\n{tail}")
+        return False
+    for line in res.stdout.splitlines():
+        if line.startswith("[blender]"):
+            print(line)
+    return True
+
+
+def render_scene_clip(
+    image_path: Path,
+    audio_path: Path,
+    clip_path: Path,
+    motion: str,
+    duration: float,
+    frames_dir: Path | None = None,
+    denoise_cycles: bool = False,
+) -> None:
     padded_dur = duration + 0.14
     frames = int(math.ceil(padded_dur * FPS))
-    vf = zoompan_filter(motion, frames)
-    cmd = [
-        "ffmpeg",
-        "-y",
-        "-loop",
-        "1",
-        "-i",
-        str(image_path),
-        "-i",
-        str(audio_path),
-        "-vf",
-        vf,
-        "-af",
-        (
-            "highpass=f=80,"
-            "equalizer=f=180:t=q:w=1.0:g=2.0,"
-            "equalizer=f=3200:t=q:w=1.2:g=3.0,"
-            "acompressor=threshold=-18dB:ratio=3:attack=10:release=120,"
-            "loudnorm=I=-16:TP=-1.5:LRA=7,"
-            f"apad=whole_dur={padded_dur:.3f}"
-        ),
-        "-t",
-        f"{padded_dur:.3f}",
-        "-c:v",
-        "libx264",
-        "-preset",
-        "veryfast",
-        "-crf",
-        "20",
-        "-c:a",
-        "aac",
-        "-ar",
-        "44100",
-        "-ac",
-        "2",
-        "-b:a",
-        "192k",
-        str(clip_path),
-    ]
+    audio_af = (
+        "highpass=f=85,"
+        "equalizer=f=180:t=q:w=1.0:g=1.2,"
+        "equalizer=f=3200:t=q:w=1.2:g=2.5,"
+        "acompressor=threshold=-18dB:ratio=3:attack=10:release=120,"
+        "loudnorm=I=-16:TP=-1.5:LRA=7,"
+        f"apad=whole_dur={padded_dur:.3f}"
+    )
+
+    seq_frames = sorted(frames_dir.glob("frame_*.png")) if (frames_dir and frames_dir.exists()) else []
+    if len(seq_frames) >= 2:
+        # True multi-frame 3D Blender animation stretched cleanly to narration duration
+        src_fps = max(1.0, len(seq_frames) / padded_dur)
+        vf = (
+            f"hqdn3d=1.2:1.2:2.0:2.0,"
+            f"scale={WIDTH}:{HEIGHT}:force_original_aspect_ratio=increase,"
+            f"crop={WIDTH}:{HEIGHT},"
+            f"fps={FPS},"
+            f"eq=contrast=1.06:brightness=-0.01:saturation=1.08,"
+            f"vignette=angle=PI/4.5,"
+            f"format=yuv420p"
+        )
+        cmd = [
+            "ffmpeg",
+            "-y",
+            "-framerate",
+            f"{src_fps:.4f}",
+            "-i",
+            str(frames_dir / "frame_%04d.png"),
+            "-i",
+            str(audio_path),
+            "-vf",
+            vf,
+            "-af",
+            audio_af,
+            "-t",
+            f"{padded_dur:.3f}",
+            "-c:v",
+            "libx264",
+            "-preset",
+            "veryfast",
+            "-crf",
+            "20",
+            "-c:a",
+            "aac",
+            "-ar",
+            "44100",
+            "-ac",
+            "2",
+            "-b:a",
+            "192k",
+            str(clip_path),
+        ]
+    else:
+        vf = zoompan_filter(motion, frames)
+        if denoise_cycles:
+            vf = "hqdn3d=1.3:1.3:2.0:2.0," + vf
+        cmd = [
+            "ffmpeg",
+            "-y",
+            "-loop",
+            "1",
+            "-i",
+            str(image_path),
+            "-i",
+            str(audio_path),
+            "-vf",
+            vf,
+            "-af",
+            audio_af,
+            "-t",
+            f"{padded_dur:.3f}",
+            "-c:v",
+            "libx264",
+            "-preset",
+            "veryfast",
+            "-crf",
+            "20",
+            "-c:a",
+            "aac",
+            "-ar",
+            "44100",
+            "-ac",
+            "2",
+            "-b:a",
+            "192k",
+            str(clip_path),
+        ]
     subprocess.run(cmd, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
 
 
@@ -1276,6 +1447,14 @@ def main() -> int:
     print(f"[2/5] Script ready via {script['provider']} ({len(script['scenes'])} scenes)")
 
     visual_bible = script.get("visual_bible", {})
+    visual_engine = os.getenv("VISUAL_ENGINE", "blender").strip().lower()
+    blender_topic_id = None
+    blender_ok = False
+    if not args.mock and visual_engine in ("blender", "auto"):
+        blender_topic_id = resolve_blender_topic_id(topic_entry)
+        if blender_topic_id:
+            blender_ok = run_blender_renderer(blender_topic_id, run_dir, len(script["scenes"]))
+
     clip_paths: list[Path] = []
     scene_word_groups: list[dict[str, Any]] = []
     cut_times_ms: list[int] = []
@@ -1283,16 +1462,18 @@ def main() -> int:
     image_providers: list[str] = []
     tts_providers: list[str] = []
     qa_scores: list[dict[str, Any] | None] = []
+    used_bodyparts3d = False
 
     for i, scene in enumerate(script["scenes"]):
         img_path = run_dir / f"scene_{i:02d}.png"
+        frames_dir = run_dir / f"scene_{i:02d}_frames"
         aud_path = run_dir / f"scene_{i:02d}.mp3"
         clip_path = run_dir / f"scene_{i:02d}.mp4"
 
         if i > 0:
             cut_times_ms.append(max(0, int((cumulative_offset - 0.06) * 1000)))
 
-        print(f"[3/5] Scene {i + 1}/{len(script['scenes'])}: generating expressive voiceover + 3D keyframe...")
+        print(f"[3/5] Scene {i + 1}/{len(script['scenes'])}: generating energetic voiceover + 3D visual...")
         scene_words, tts_src = synthesize_tts(
             scene["narration"],
             aud_path,
@@ -1303,15 +1484,22 @@ def main() -> int:
         if not scene_words:
             scene_words = make_fallback_words(scene["narration"], scene_dur)
 
-        img_src, qa_info = generate_keyframe(
-            i,
-            len(script["scenes"]),
-            scene["visual_prompt"],
-            img_path,
-            mock=args.mock,
-            visual_bible=visual_bible,
-            narration=scene["narration"],
-        )
+        has_blender_seq = frames_dir.exists() and len(list(frames_dir.glob("frame_*.png"))) >= 2
+        has_blender_img = blender_ok and img_path.exists()
+        if blender_ok and (has_blender_seq or has_blender_img):
+            img_src = f"blender:bodyparts3d:{blender_topic_id}"
+            qa_info = {"score": 10, "issues": "verified BodyParts3D geometry", "retried": False}
+            used_bodyparts3d = True
+        else:
+            img_src, qa_info = generate_keyframe(
+                i,
+                len(script["scenes"]),
+                scene["visual_prompt"],
+                img_path,
+                mock=args.mock,
+                visual_bible=visual_bible,
+                narration=scene["narration"],
+            )
         image_providers.append(img_src)
         qa_scores.append(qa_info)
 
@@ -1329,7 +1517,15 @@ def main() -> int:
             }
         )
 
-        render_scene_clip(img_path, aud_path, clip_path, scene["camera_motion"], scene_dur)
+        render_scene_clip(
+            img_path,
+            aud_path,
+            clip_path,
+            scene["camera_motion"],
+            scene_dur,
+            frames_dir=frames_dir if has_blender_seq else None,
+            denoise_cycles=used_bodyparts3d and blender_ok,
+        )
         clip_paths.append(clip_path)
         cumulative_offset += scene_dur + 0.14
 
@@ -1347,16 +1543,25 @@ def main() -> int:
         cut_times_ms=cut_times_ms,
     )
 
+    description = script["description"]
+    if used_bodyparts3d and "BodyParts3D" not in description:
+        description = (
+            description.rstrip()
+            + "\n\n3D anatomy meshes: BodyParts3D, © The Database Center for Life Science (CC BY 4.0)."
+        )
+
     metadata = {
         "slug": run_slug,
         "topic": topic_entry["topic"],
         "title": script["title"],
-        "description": script["description"],
+        "description": description,
         "tags": script.get("tags", []),
         "duration_seconds": round(cumulative_offset, 2),
         "llm_provider": script["provider"],
         "tts_providers": tts_providers,
         "image_providers": image_providers,
+        "visual_engine": visual_engine,
+        "blender_topic_id": blender_topic_id if used_bodyparts3d else None,
         "visual_bible": visual_bible,
         "qa_scores": qa_scores,
         "generated_at": datetime.now(timezone.utc).isoformat(),

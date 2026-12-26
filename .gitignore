@@ -11,3 +11,4 @@ token.json
 .venv/
 venv/
 .DS_Store
+assets/meshes/

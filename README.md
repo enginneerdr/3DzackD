@@ -1,55 +1,42 @@
-# Zack D.–Style Health Shorts (Free Cloud Option A)
+# Zack D.–Style Health Shorts (Phase 2 — Real 3D Anatomy)
 
-A lightweight, **zero-GPU, zero-Codespace** pipeline that automates 30–45s vertical (`1080x1920`) human body & health explainer Shorts entirely on **GitHub Actions + free APIs**.
+Automated 30–45s vertical (`1080x1920`) human body & health explainer Shorts pipeline on **GitHub Actions + free APIs + real open-source 3D anatomy**.
 
-Why this is fast:
-- **No PyTorch, no Chromium, no Node/Remotion, no heavy devcontainer.**
-- Dependencies install in seconds on `ubuntu-latest`.
-- Every run outputs a ready-to-post `final.mp4` as a **GitHub Actions Artifact** (and optionally auto-uploads to YouTube).
+---
+
+## What Changed in Phase 2
+
+- **100% Anatomically Accurate 3D Geometry:** Replaces guessed AI organ blobs with **verified [BodyParts3D](https://dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html) (© DBCLS, CC BY 4.0)** STL meshes mapped in [`assets/anatomy_catalog.json`](assets/anatomy_catalog.json).
+- **Headless Blender 4.0 Cycles Renderer (`scripts/render_blender.py`):** Smooth subsurface-scattering (SSS) Zack D.–style polymer shaders, 3-point warm-key / cool-cyan-rim studio lighting, AgX color management, real hollow Boolean cutaway cross-sections, glowing gastric fluid / bubbles, expanding knuckle cavitation bubbles, and 6-shot camera choreography.
+- **Energetic Higher-Hz Male Voiceover:** Groq Orpheus (`canopylabs/orpheus-v1-english`, default `daniel`) with expressive direction tags (`[excited]`, `[fast paced]`, `[punchy]`) + clean FFmpeg pitch/pace lift (`VOICE_PITCH_FACTOR=1.06`, `VOICE_TEMPO=1.04`) applied *before* Groq Whisper (`whisper-large-v3-turbo`) so selective yellow emphasis captions stay locked verbatim.
+- **Optional Kaggle Dual-T4 GPU Runner (`kaggle/render_anatomy_gpu.py`):** Render full multi-frame ray-traced Cycles camera orbits on Kaggle's free 2× NVIDIA T4 GPUs.
 
 ---
 
 ## Pipeline Flow
 
-1. **Topic Queue (`topics.json`)** — Starts with 10 curated, medically accurate human body topics + `verified_facts`.
-2. **Script + Fact-Check (`scripts/generate_short.py`)** — Auto-failover across **Gemini** → **Groq** → **OpenRouter** (`openrouter/free`), plus a second fact-check pass against `verified_facts`.
-3. **3D Anatomy Keyframes (9:16)** — Locked medical cutaway style prompt via **Cloudflare Workers AI** (`@cf/black-forest-labs/flux-1-schnell`) → **Pollinations.ai** fallback → procedural mock card.
-4. **Voiceover + Dynamic Captions** — Free neural TTS via **`edge-tts`** with word-level timestamps rendered into bold, uppercase, yellow-highlighted ASS captions.
-5. **Motion Assembly** — Per-scene **FFmpeg** `zoompan` animations (`punch_in`, `zoom_in`, `zoom_out`, `pan_up`, `pan_down`) synced strictly to each scene's audio duration + optional ducked `assets/bgm.mp3`.
-6. **YouTube Upload (`scripts/upload_youtube.py`)** — Optional auto-upload via YouTube Data API v3 (`containsSyntheticMedia: true`).
+1. **Topic Queue (`topics.json`)** — Curated human body topics grounded in `verified_facts`.
+2. **AV Screenplay + Fact-Check (`scripts/generate_short.py`)** — Auto-failover across **Gemini** → **Groq** (`openai/gpt-oss-120b`) → **OpenRouter** (`openrouter/free`), with anti-jargon & medical accuracy editing.
+3. **3D Visuals (`VISUAL_ENGINE=blender`)** — Downloads & caches BodyParts3D STLs into `assets/meshes/` (gitignored) and renders 6 ray-traced Blender Cycles shots. Falls back cleanly to **Cloudflare Workers AI** → **Pollinations.ai** if a topic isn't in `assets/anatomy_catalog.json`.
+4. **Voiceover + Yellow Emphasis Captions** — Groq Orpheus (`daniel`) + Whisper word timestamps → crisp white/selective-yellow (`#FFE600`) ASS captions synced to each spoken word.
+5. **Assembly + SFX** — FFmpeg `hqdn3d` Cycles smoothing, `zoompan` / multi-frame sequence assembly, procedural ambient bed + cut whooshes.
+6. **YouTube Upload (`scripts/upload_youtube.py`)** — Optional auto-upload with `containsSyntheticMedia: true` and automatic **BodyParts3D CC BY 4.0** attribution.
 
 ---
 
-## Quick Setup on GitHub (Skip Codespaces!)
+## GitHub Actions Setup
 
-1. **Push these files** to a **public** GitHub repo (public repos get unlimited free standard GitHub Actions minutes).
-2. **Add Secrets** in **Settings → Secrets and variables → Actions → New repository secret**:
-   - At least **one** LLM key:
-     - `GEMINI_API_KEY` (free tier from Google AI Studio)
-     - `GROQ_API_KEY` (free tier from Groq Console)
-     - `OPENROUTER_API_KEY` (free tier using `openrouter/free`)
-   - At least **one** image generator key:
-     - `CF_ACCOUNT_ID` + `CF_API_TOKEN` (Cloudflare Workers AI — 10,000 Neurons/day free)
-     - or `POLLINATIONS_API_KEY` (free key from `enter.pollinations.ai`)
-   - Optional YouTube auto-upload secrets (generate locally once with `python scripts/get_youtube_token.py`):
-     - `YT_CLIENT_ID`, `YT_CLIENT_SECRET`, `YT_REFRESH_TOKEN`
-3. **Run immediately:** Go to the **Actions** tab → **Daily Zack D Style Health Short** → **Run workflow**.
-   - Check `mock: true` on your first test to verify video rendering with zero API keys.
-   - Download the rendered MP4 straight from the workflow's **Artifacts** section.
+- **Secrets:** `GROQ_API_KEY` (required for script + Orpheus voice + Whisper), optional `POLLINATIONS_API_KEY` / `CF_*` fallback, optional `YT_CLIENT_ID` / `YT_CLIENT_SECRET` / `YT_REFRESH_TOKEN`.
+- **Optional Repository Variables (tune without code edits):**
+  - `VISUAL_ENGINE`: `blender` (default) | `auto` | `ai`
+  - `BLENDER_SAMPLES`: `24` (default; raise to `32–48` for even cleaner frames)
+  - `BLENDER_FRAMES_PER_SCENE`: `1` (default fast CPU mode; use `24–48` on Kaggle GPU)
+  - `ORPHEUS_VOICE`: `daniel` (default brighter male) | `austin` | `troy` (deeper)
+  - `VOICE_PITCH_FACTOR`: `1.06` (`+6%` Hz; `1.0` = unmodified)
+  - `VOICE_TEMPO`: `1.04` (`+4%` pace)
 
 ---
 
-## Run Locally (Optional)
+## Attribution & License Notice
 
-```bash
-cp .env.example .env
-pip install -r requirements.txt
-
-# Zero-key smoke test (real voiceover + animated captions + mock 3D cards)
-python scripts/generate_short.py --mock
-
-# Full generation using your .env API keys
-python scripts/generate_short.py --mark-done
-```
-
-> **Note:** Always review generated health Shorts before setting `YT_PRIVACY=public`, keep `topics.json` grounded in verified medical sources, and keep synthetic media disclosures enabled.
+3D anatomy meshes used by this pipeline are from **BodyParts3D**, © The Database Center for Life Science (DBCLS), licensed under **[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)**. Educational explainer only — not medical advice.

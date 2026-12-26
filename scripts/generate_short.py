@@ -817,12 +817,16 @@ def main() -> int:
     latest_pointer = OUTPUT_DIR / "latest.txt"
     latest_pointer.write_text(str(run_dir) + "\n", encoding="utf-8")
 
+    used_real_images = any(p not in ("mock", "mock-fallback") for p in image_providers)
     if args.mark_done and topic_idx is not None and not args.mock:
-        topics = load_topics()
-        topics[topic_idx]["status"] = "done"
-        topics[topic_idx]["generated_at"] = metadata["generated_at"]
-        save_topics(topics)
-        print(f"[info] Marked '{run_slug}' as done in topics.json")
+        if used_real_images:
+            topics = load_topics()
+            topics[topic_idx]["status"] = "done"
+            topics[topic_idx]["generated_at"] = metadata["generated_at"]
+            save_topics(topics)
+            print(f"[info] Marked '{run_slug}' as done in topics.json")
+        else:
+            print(f"[warn] Leaving '{run_slug}' as pending because all scenes fell back to mock keyframes.")
 
     print(f"[5/5] Done! Video saved to: {final_path} ({metadata['duration_seconds']}s)")
     return 0

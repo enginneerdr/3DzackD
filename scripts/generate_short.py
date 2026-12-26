@@ -45,11 +45,9 @@ STYLE_PREFIX = (
     "Stylized 3D medical animation still frame, Zack D Films render aesthetic, smooth digital 3D sculpture, "
     "Blender Cycles and Octane render look, subtle subsurface scattering (SSS) semi-translucent human tissue, "
     "clean matte-gloss polymer shader with crisp specular highlights, anatomically accurate human organ shape and proportions, "
-    "single centered focal anatomical subject with generous vertical margin, macro 85mm lens, shallow depth of field bokeh, "
-    "dramatic warm studio key light with crisp cool rim light, soft ambient occlusion, clean dark neutral charcoal-slate studio backdrop, "
-    "vertical 9:16 composition. "
-    "STRICTLY pure physical 3D anatomy only: NO text, NO letters, NO numbers, NO labels, NO arrows, "
-    "NO speech bubbles, NO thought bubbles, NO calendars, NO clocks, NO icons, NO split-screen, NO cartoons, NO watermarks. "
+    "single continuous full-frame vertical composition with one centered focal organ and generous dark breathing room, "
+    "macro 85mm lens, shallow depth of field bokeh, dramatic warm studio key light with crisp cool rim light, "
+    "soft ambient occlusion, clean dark neutral charcoal-slate studio backdrop, pure physical organic anatomy only. "
 )
 
 CAMERA_MOTIONS = ("zoom_in", "pan_up", "zoom_out", "punch_in", "pan_down")
@@ -266,7 +264,7 @@ def generate_script(topic_entry: dict[str, Any], mock: bool) -> dict[str, Any]:
         "that sounds like a sharp friend narrating a movie trailer—NEVER a biology textbook.\n\n"
         "GOLDEN EXAMPLE (imitate this exact rhythm, simplicity, and visual continuity):\n"
         '  "visual_bible": {\n'
-        '    "hero_object": "one tiny glossy bubble-gum pink chewed wad, coin-sized, smooth dimpled texture",\n'
+        '    "hero_object": "only include a foreign object if the topic literally involves one (e.g. swallowed gum or coin); otherwise leave empty string",\n'
         '    "tissue_palette": "healthy rose-coral translucent tissue with fine wet specular sheen",\n'
         '    "fluid_or_accent": "warm translucent amber stomach acid with micro-bubbles",\n'
         '    "studio_lighting": "warm softbox top-left key light, crisp cool rim light, dark charcoal-slate backdrop"\n'
@@ -1035,7 +1033,6 @@ def zoompan_filter(motion: str, frames: int) -> str:
         x_expr = "iw/2-(iw/zoom/2)"
         y_expr = "ih/2-(ih/zoom/2)"
 
-    fade_out_start = max(0.0, (frames / FPS) - 0.09)
     return (
         f"scale=2160:3840:force_original_aspect_ratio=increase,"
         f"crop=2160:3840,"
@@ -1043,8 +1040,6 @@ def zoompan_filter(motion: str, frames: int) -> str:
         f"eq=contrast=1.07:brightness=-0.02:saturation=1.08,"
         f"colorbalance=rs=-0.02:gs=-0.01:bs=0.03:rh=0.03:gh=0.01:bh=-0.02,"
         f"vignette=angle=PI/4.5,"
-        f"fade=t=in:st=0:d=0.08,"
-        f"fade=t=out:st={fade_out_start:.3f}:d=0.08,"
         f"format=yuv420p"
     )
 

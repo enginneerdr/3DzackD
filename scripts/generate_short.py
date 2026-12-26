@@ -161,9 +161,12 @@ def call_openai_compatible(base_url: str, api_key: str, model: str, system_promp
         ],
     }
     resp = requests.post(base_url, headers=headers, json=payload, timeout=60)
-    resp.raise_for_status()
+    if not resp.ok:
+        raise RuntimeError(f"HTTP {resp.status_code} ({model}): {resp.text[:300]}")
     data = resp.json()
-    return data["choices"][0]["message"]["content"]
+    content = data["choices"][0]["message"]["content"]
+    # Strip reasoning blocks if a reasoning model emits them
+    return re.sub(r"<think>.*?</think>", "", content, flags=re.DOTALL).strip()
 
 
 def call_llm(system_prompt: str, user_prompt: str) -> tuple[str, str]:
@@ -171,18 +174,24 @@ def call_llm(system_prompt: str, user_prompt: str) -> tuple[str, str]:
     if os.getenv("GEMINI_API_KEY", "").strip():
         providers.append(("gemini", lambda: call_gemini(system_prompt, user_prompt)))
     if os.getenv("GROQ_API_KEY", "").strip():
-        providers.append(
-            (
-                "groq",
-                lambda: call_openai_compatible(
-                    "https://api.groq.com/openai/v1/chat/completions",
-                    os.getenv("GROQ_API_KEY", "").strip(),
-                    os.getenv("GROQ_MODEL", "llama-3.3-70b-versatile").strip(),
-                    system_prompt,
-                    user_prompt,
-                ),
-            )
+        groq_key = os.getenv("GROQ_API_KEY", "").strip()
+        primary_groq = os.getenv("GROQ_MODEL", "openai/gpt-oss-120b").strip()
+        groq_models = list(
+            dict.fromkeys([primary_groq, "openai/gpt-oss-120b", "qwen/qwen3.8-27b", "openai/gpt-oss-20b"])
         )
+        for gm in groq_models:
+            providers.append(
+                (
+                    f"groq:{gm}",
+                    lambda m=gm: call_openai_compatible(
+                        "https://api.groq.com/openai/v1/chat/completions",
+                        groq_key,
+                        m,
+                        system_prompt,
+                        user_prompt,
+                    ),
+                )
+            )
     if os.getenv("OPENROUTER_API_KEY", "").strip():
         providers.append(
             (
@@ -332,7 +341,11 @@ def generate_image_pollinations(prompt: str, out_path: Path, seed: int) -> bool:
     params = {"model": "flux", "width": 768, "height": 1344, "seed": seed, "nologo": "true"}
     headers = {"Authorization": f"Bearer {api_key}"}
     resp = requests.get(url, params=params, headers=headers, timeout=90)
-    resp.raise_for_status()
+    if not resp.ok:
+        raise RuntimeError(f"HTTP {resp.status_code}: {resp.text[:300]}")
+    content_type = resp.headers.get("content-type", "")
+    if not content_type.startswith("image/"):
+        raise RuntimeError(f"Unexpected content-type '{content_type}': {resp.text[:250]}")
     out_path.write_bytes(resp.content)
     return True
 

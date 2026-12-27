@@ -50,6 +50,9 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--height", type=int, default=1920)
     parser.add_argument("--samples", type=int, default=24)
     parser.add_argument("--frames-per-scene", type=int, default=1)
+    parser.add_argument("--continuous", action="store_true", help="Render one continuous camera journey (no hard cuts)")
+    parser.add_argument("--total-frames", type=int, default=750, help="Total frames when --continuous is enabled")
+    parser.add_argument("--style", default="zackd", choices=["zackd", "dark"], help="Studio backdrop/lighting style")
     parser.add_argument("--scenes", type=str, default="", help="Optional comma-separated 0-based scene indices")
     return parser.parse_args(argv)
 
@@ -231,7 +234,7 @@ def build_cut_cap_material() -> bpy.types.Material:
     )
 
 
-def build_studio_world() -> None:
+def build_studio_world(style: str = "zackd") -> None:
     world = bpy.data.worlds.new("ZackDStudioWorld")
     bpy.context.scene.world = world
     world.use_nodes = True
@@ -243,23 +246,65 @@ def build_studio_world() -> None:
     out = nodes.new("ShaderNodeOutputWorld")
     bg = nodes.new("ShaderNodeBackground")
     tex_coord = nodes.new("ShaderNodeTexCoord")
-    sep = nodes.new("ShaderNodeSeparateXYZ")
-    ramp = nodes.new("ShaderNodeValToRGB")
-    ramp.color_ramp.elements[0].position = 0.0
-    ramp.color_ramp.elements[0].color = hex_to_rgba("#111C2B")
-    e1 = ramp.color_ramp.elements.new(0.48)
-    e1.color = hex_to_rgba("#22364E")
-    ramp.color_ramp.elements[1].position = 1.0
-    ramp.color_ramp.elements[1].color = hex_to_rgba("#0D1622")
 
-    links.new(tex_coord.outputs["Generated"], sep.inputs["Vector"])
-    links.new(sep.outputs["Z"], ramp.inputs["Fac"])
-    links.new(ramp.outputs["Color"], bg.inputs["Color"])
-    bg.inputs["Strength"].default_value = 1.10
+    if style == "zackd":
+        # Sky-blue gradient + subtle white blueprint grid (matches Zack D. Blown Veins reference)
+        sep = nodes.new("ShaderNodeSeparateXYZ")
+        ramp = nodes.new("ShaderNodeValToRGB")
+        ramp.color_ramp.elements[0].position = 0.0
+        ramp.color_ramp.elements[0].color = hex_to_rgba("#2B98D6")
+        e1 = ramp.color_ramp.elements.new(0.55)
+        e1.color = hex_to_rgba("#6BC4EE")
+        ramp.color_ramp.elements[1].position = 1.0
+        ramp.color_ramp.elements[1].color = hex_to_rgba("#92DAF6")
+
+        links.new(tex_coord.outputs["Generated"], sep.inputs["Vector"])
+        links.new(sep.outputs["Z"], ramp.inputs["Fac"])
+
+        # Subtle white blueprint grid overlaid on sky gradient
+        brick = nodes.new("ShaderNodeTexBrick")
+        brick.offset = 0.0
+        brick.inputs["Scale"].default_value = 18.0
+        brick.inputs["Mortar Size"].default_value = 0.018
+        brick.inputs["Mortar Smooth"].default_value = 0.0
+        brick.inputs["Brick Width"].default_value = 1.0
+        brick.inputs["Row Height"].default_value = 1.0
+        brick.inputs["Color1"].default_value = (0.0, 0.0, 0.0, 1.0)
+        brick.inputs["Color2"].default_value = (0.0, 0.0, 0.0, 1.0)
+        brick.inputs["Mortar"].default_value = (1.0, 1.0, 1.0, 1.0)
+        links.new(tex_coord.outputs["Window"], brick.inputs["Vector"])
+
+        grid_mix = nodes.new("ShaderNodeMix")
+        grid_mix.data_type = "RGBA"
+        grid_mix.inputs["B"].default_value = hex_to_rgba("#CBEFFF")
+        # Multiply brick mortar mask by 0.18 so grid is crisp but subtle
+        math_mul = nodes.new("ShaderNodeMath")
+        math_mul.operation = "MULTIPLY"
+        math_mul.inputs[1].default_value = 0.18
+        links.new(brick.outputs["Color"], math_mul.inputs[0])
+        links.new(math_mul.outputs["Value"], grid_mix.inputs["Factor"])
+        links.new(ramp.outputs["Color"], grid_mix.inputs["A"])
+        links.new(grid_mix.outputs["Result"], bg.inputs["Color"])
+        bg.inputs["Strength"].default_value = 1.15
+    else:
+        sep = nodes.new("ShaderNodeSeparateXYZ")
+        ramp = nodes.new("ShaderNodeValToRGB")
+        ramp.color_ramp.elements[0].position = 0.0
+        ramp.color_ramp.elements[0].color = hex_to_rgba("#111C2B")
+        e1 = ramp.color_ramp.elements.new(0.48)
+        e1.color = hex_to_rgba("#22364E")
+        ramp.color_ramp.elements[1].position = 1.0
+        ramp.color_ramp.elements[1].color = hex_to_rgba("#0D1622")
+
+        links.new(tex_coord.outputs["Generated"], sep.inputs["Vector"])
+        links.new(sep.outputs["Z"], ramp.inputs["Fac"])
+        links.new(ramp.outputs["Color"], bg.inputs["Color"])
+        bg.inputs["Strength"].default_value = 1.10
+
     links.new(bg.outputs["Background"], out.inputs["Surface"])
 
 
-def setup_studio_lights(center: Vector, radius: float) -> None:
+def setup_studio_lights(center: Vector, radius: float, style: str = "zackd") -> None:
     bpy.ops.object.select_all(action="DESELECT")
 
     def add_area(name: str, offset: Vector, energy: float, color_hex: str, size: float) -> bpy.types.Object:
@@ -276,14 +321,16 @@ def setup_studio_lights(center: Vector, radius: float) -> None:
         return lobj
 
     scale_e = max(12.0, (radius ** 2) * 38.0)
-    # Warm Zack D. softbox key (upper-left front)
-    add_area("KeyLight", Vector((-1.9, -2.4, 1.9)), energy=scale_e * 1.55, color_hex="#FFF1DE", size=radius * 2.3)
-    # Crisp cool cyan rim light (rear-right) — signature 3D separation
-    add_area("RimLight", Vector((2.3, 1.8, 1.3)), energy=scale_e * 2.35, color_hex="#7AD8FF", size=radius * 1.6)
-    # Subtle soft fill (front-right lower)
-    add_area("FillLight", Vector((2.2, -2.0, -0.5)), energy=scale_e * 0.50, color_hex="#A7C8E8", size=radius * 2.8)
-    # Soft top kicker so cavities catch depth
-    add_area("TopKicker", Vector((0.0, -0.6, 2.7)), energy=scale_e * 0.65, color_hex="#E2F0FF", size=radius * 1.8)
+    if style == "zackd":
+        add_area("KeyLight", Vector((-1.9, -2.5, 2.0)), energy=scale_e * 1.95, color_hex="#FFF8EE", size=radius * 2.5)
+        add_area("RimLight", Vector((2.3, 1.8, 1.4)), energy=scale_e * 1.75, color_hex="#FFFFFF", size=radius * 1.8)
+        add_area("FillLight", Vector((2.1, -2.2, -0.3)), energy=scale_e * 0.95, color_hex="#D4EEFF", size=radius * 3.0)
+        add_area("TopKicker", Vector((0.0, -0.6, 2.7)), energy=scale_e * 0.85, color_hex="#F4FAFF", size=radius * 2.0)
+    else:
+        add_area("KeyLight", Vector((-1.9, -2.4, 1.9)), energy=scale_e * 1.55, color_hex="#FFF1DE", size=radius * 2.3)
+        add_area("RimLight", Vector((2.3, 1.8, 1.3)), energy=scale_e * 2.35, color_hex="#7AD8FF", size=radius * 1.6)
+        add_area("FillLight", Vector((2.2, -2.0, -0.5)), energy=scale_e * 0.50, color_hex="#A7C8E8", size=radius * 2.8)
+        add_area("TopKicker", Vector((0.0, -0.6, 2.7)), energy=scale_e * 0.65, color_hex="#E2F0FF", size=radius * 1.8)
 
 
 def create_camera(target: Vector) -> tuple[bpy.types.Object, bpy.types.Object]:
@@ -571,6 +618,177 @@ def add_cavitation_bubble(obj_a: bpy.types.Object, obj_b: bpy.types.Object, radi
     return created, mid, axis
 
 
+def build_knuckle_outer_layers(
+    part_map: dict[str, bpy.types.Object],
+    joint_mid: Vector,
+    joint_axis: Vector,
+) -> dict[str, list[bpy.types.Object]]:
+    """Build outside-in Zack D. anatomical layers around the real BodyParts3D hand bones:
+       1. Sculpted peach skin hand/forearm/finger envelope (intact + open cutaway window)
+       2. Striated red extensor tendon & palmar muscle belly
+       3. White fibrous joint capsule / collateral ligaments
+    """
+    layers: dict[str, list[bpy.types.Object]] = {"skin_intact": [], "skin_cut": [], "tendons": []}
+    bone_objs = [o for fma, o in part_map.items() if fma.startswith("FMA244")]
+    if not bone_objs:
+        return layers
+
+    mn, mx = world_bounds(bone_objs)
+    sz = mx - mn
+    center = (mn + mx) * 0.5
+
+    skin_mat = build_organic_material(
+        "HandSkinMat",
+        color_hex="#EBB497",
+        roughness=0.34,
+        sss=0.38,
+        alpha=1.0,
+        bump_strength=0.030,
+        coat=0.20,
+    )
+    dermis_mat = build_organic_material(
+        "HandDermisRimMat",
+        color_hex="#C95958",
+        roughness=0.28,
+        sss=0.25,
+        alpha=1.0,
+        bump_strength=0.05,
+        coat=0.40,
+    )
+
+    # 1. Smooth organic palm + wrist/forearm (anatomically flat palm thickness, never a sphere)
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=32, ring_count=20, radius=1.0, location=(center.x + sz.x * 0.08, center.y + sz.y * 0.02, center.z + sz.z * 0.22))
+    palm = bpy.context.active_object
+    palm.name = "HandPalmSkin"
+    palm.scale = (sz.x * 0.44, sz.y * 0.21, sz.z * 0.33)
+    bpy.ops.object.transform_apply(scale=True)
+    palm.data.polygons.foreach_set("use_smooth", [True] * len(palm.data.polygons))
+    palm.data.materials.append(skin_mat)
+    layers["skin_intact"].append(palm)
+
+    # Smooth slim finger skin sleeves with rounded fingertips covering full bone length
+    finger_specs = [
+        ("Index", ("FMA24466", "FMA24451", "FMA24455", "FMA24460"), 0.085),
+        ("Middle", ("FMA24468", "FMA24452"), 0.088),
+        ("Ring", ("FMA24470", "FMA24453"), 0.084),
+        ("Little", ("FMA24472", "FMA24454"), 0.074),
+        ("Thumb", ("FMA24464",), 0.100),
+    ]
+    for fname, fmas, sleeve_rad in finger_specs:
+        fbones = [part_map[k] for k in fmas if k in part_map]
+        if not fbones:
+            continue
+        pts_c = []
+        for fb in fbones:
+            bmn, bmx = world_bounds([fb])
+            pts_c.append((bmn + bmx) * 0.5)
+        # Extend start & end cleanly past bone tips so no bone pokes through skin
+        top_mn, top_mx = world_bounds([fbones[0]])
+        bot_mn, bot_mx = world_bounds([fbones[-1]])
+        pts_c[0] = Vector(((top_mn.x + top_mx.x) * 0.5, (top_mn.y + top_mx.y) * 0.5, top_mx.z - sleeve_rad * 0.2))
+        if len(pts_c) == 1:
+            pts_c.append(Vector(((bot_mn.x + bot_mx.x) * 0.5, (bot_mn.y + bot_mx.y) * 0.5, bot_mn.z)))
+        else:
+            pts_c[-1] = Vector(((bot_mn.x + bot_mx.x) * 0.5, (bot_mn.y + bot_mx.y) * 0.5, bot_mn.z))
+        f_curve = bpy.data.curves.new(f"{fname}FingerSkinCurve", type="CURVE")
+        f_curve.dimensions = "3D"
+        f_curve.bevel_depth = sleeve_rad
+        f_curve.bevel_resolution = 8
+        f_curve.use_fill_caps = True
+        sp = f_curve.splines.new("BEZIER")
+        sp.bezier_points.add(len(pts_c) - 1)
+        for k, pt in enumerate(pts_c):
+            sp.bezier_points[k].co = pt
+            sp.bezier_points[k].handle_left_type = "AUTO"
+            sp.bezier_points[k].handle_right_type = "AUTO"
+        f_skin = bpy.data.objects.new(f"{fname}FingerSkin", f_curve)
+        bpy.context.scene.collection.objects.link(f_skin)
+        f_skin.data.materials.append(skin_mat)
+        layers["skin_intact"].append(f_skin)
+        # Rounded fingertip & base spheres so there are zero flat cylinder ends
+        for end_k, end_pt in enumerate((pts_c[0], pts_c[-1])):
+            tip = add_sphere(f"{fname}Tip_{end_k}", end_pt, sleeve_rad * 0.98, skin_mat, segments=18)
+            layers["skin_intact"].append(tip)
+
+    # Open cutaway window variant of PalmSkin (peeled back around the index knuckle!)
+    bpy.context.view_layer.update()
+    palm_cut = palm.copy()
+    palm_cut.data = palm.data.copy()
+    palm_cut.name = "HandPalmSkin_Cutaway"
+    bpy.context.scene.collection.objects.link(palm_cut)
+    palm_cut.data.materials.append(dermis_mat)
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=24, ring_count=16, radius=sz.x * 0.42, location=joint_mid + Vector((0.0, -sz.y * 0.16, 0.0)))
+    win = bpy.context.active_object
+    win.name = "SkinWindowCutter"
+    win.scale = (1.15, 1.45, 1.75)
+    win.hide_render = True
+    b_mod = palm_cut.modifiers.new("SkinWindow", "BOOLEAN")
+    b_mod.operation = "DIFFERENCE"
+    b_mod.solver = "FAST"
+    b_mod.object = win
+    sol = palm_cut.modifiers.new("SkinRim", "SOLIDIFY")
+    sol.thickness = sz.x * 0.016
+    sol.offset = -1.0
+    sol.material_offset = 1
+    sol.material_offset_rim = 1
+    palm_cut.hide_render = True
+    layers["skin_cut"].append(palm_cut)
+
+    # 2. Striated Red Extensor Tendon & White Fibrous Ligament Bands around FMA24466 <-> FMA24451
+    tendon_mat = build_organic_material(
+        "ExtensorTendonMat",
+        color_hex="#D93D38",
+        roughness=0.26,
+        sss=0.30,
+        alpha=1.0,
+        bump_strength=0.08,
+        coat=0.55,
+    )
+    lig_mat = build_organic_material(
+        "LigamentMat",
+        color_hex="#F2ECE1",
+        roughness=0.24,
+        sss=0.20,
+        alpha=1.0,
+        bump_strength=0.05,
+        coat=0.50,
+    )
+
+    side_vec = joint_axis.cross(Vector((0.0, 1.0, 0.0))).normalized()
+    if side_vec.length < 0.1:
+        side_vec = Vector((1.0, 0.0, 0.0))
+    span = sz.z * 0.16
+    off_side = sz.x * 0.075
+
+    for offset_v, rad, mat, name in [
+        (side_vec * off_side, sz.x * 0.022, lig_mat, "CollateralLigament_L"),
+        (-side_vec * off_side, sz.x * 0.022, lig_mat, "CollateralLigament_R"),
+        (Vector((0.0, -off_side * 0.65, 0.0)), sz.x * 0.028, tendon_mat, "ExtensorTendon"),
+    ]:
+        t_curve = bpy.data.curves.new(name + "Curve", type="CURVE")
+        t_curve.dimensions = "3D"
+        t_curve.bevel_depth = rad
+        t_curve.bevel_resolution = 6
+        t_curve.use_fill_caps = True
+        tsp = t_curve.splines.new("BEZIER")
+        tsp.bezier_points.add(2)
+        pts = [
+            joint_mid - joint_axis * span + offset_v,
+            joint_mid + offset_v * 1.15,
+            joint_mid + joint_axis * span + offset_v,
+        ]
+        for k, pt in enumerate(pts):
+            tsp.bezier_points[k].co = pt
+            tsp.bezier_points[k].handle_left_type = "AUTO"
+            tsp.bezier_points[k].handle_right_type = "AUTO"
+        tobj = bpy.data.objects.new(name, t_curve)
+        bpy.context.scene.collection.objects.link(tobj)
+        tobj.data.materials.append(mat)
+        layers["tendons"].append(tobj)
+
+    return layers
+
+
 def add_signal_filament(start: Vector, end: Vector, color_hex: str = "#FFE066", radius: float = 0.028) -> list[bpy.types.Object]:
     created: list[bpy.types.Object] = []
     mid = (start + end) * 0.5 + Vector((0.0, -0.18, 0.08))
@@ -753,7 +971,7 @@ def main() -> int:
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene = bpy.context.scene
     configure_cycles(scene, args.width, args.height, args.samples)
-    build_studio_world()
+    build_studio_world(style=args.style)
 
     all_objs: list[bpy.types.Object] = []
     part_map: dict[str, bpy.types.Object] = {}
@@ -761,6 +979,8 @@ def main() -> int:
     accent_objs: list[bpy.types.Object] = []
     hero_hair: bpy.types.Object | None = None
     joint_pair_objs: tuple[bpy.types.Object, bpy.types.Object] | None = None
+    finger_pull_orig: dict[str, Vector] = {}
+    knuckle_layers: dict[str, list[bpy.types.Object]] = {}
     joint_axis = Vector((0, 0, 1))
     joint_orig_loc_b = Vector((0, 0, 0))
     joint_mid: Vector | None = None
@@ -837,10 +1057,14 @@ def main() -> int:
                 oa, ob = part_map[jp[0]], part_map[jp[1]]
                 joint_pair_objs = (oa, ob)
                 joint_orig_loc_b = ob.location.copy()
+                for fma in ("FMA24451", "FMA24455", "FMA24460"):
+                    if fma in part_map:
+                        finger_pull_orig[fma] = part_map[fma].location.copy()
                 acc, mid, axis = add_cavitation_bubble(oa, ob, radius=radius * 0.14)
                 accent_objs.extend(acc)
                 joint_mid = mid
                 joint_axis = axis
+                knuckle_layers = build_knuckle_outer_layers(part_map, mid, axis)
                 focus_center = mid  # lock camera squarely on the knuckle joint cavity!
                 radius = radius * 0.62
                 for o in acc:
@@ -884,10 +1108,92 @@ def main() -> int:
                 col = "#7CE8FF" if accent == "nerve_pulse" else "#FFC845"
                 accent_objs.extend(add_signal_filament((a_mn + a_mx) * 0.5, (b_mn + b_mx) * 0.5, color_hex=col, radius=0.028))
 
-    # Vertical Shorts safe zone: shift target slightly down so hero organ sits ABOVE yellow captions
+    # Vertical Shorts safe zone: shift target slightly down so hero organ sits ABOVE captions
     base_target = focus_center - Vector((0.0, 0.0, radius * 0.16))
-    setup_studio_lights(full_center, max(full_radius, radius))
+    setup_studio_lights(full_center, max(full_radius, radius), style=args.style)
     cam, cam_target = create_camera(base_target)
+
+    def apply_knuckle_stage(skin_mode: str, show_tendons: bool, pull_amt: float, bubble_scale: float) -> None:
+        """Control outside-in hand anatomy layers (intact -> peeled window -> macro joint)."""
+        cut_set = set(knuckle_layers.get("skin_cut", []))
+        for o in knuckle_layers.get("skin_intact", []):
+            if skin_mode == "intact":
+                o.hide_render = False
+            else:
+                o.hide_render = o not in cut_set
+        for o in cut_set:
+            if o not in knuckle_layers.get("skin_intact", []):
+                o.hide_render = skin_mode != "cut"
+        for o in knuckle_layers.get("tendons", []):
+            o.hide_render = not show_tendons
+        for fma, orig in finger_pull_orig.items():
+            part_map[fma].location = orig + joint_axis * pull_amt
+        for ao in accent_objs:
+            ao.hide_render = skin_mode == "intact"
+        if cav_core is not None:
+            cav_core.scale = (bubble_scale, bubble_scale, bubble_scale)
+        if cav_ring is not None:
+            rs = bubble_scale * 1.05
+            cav_ring.scale = (rs, rs, rs)
+
+    if args.continuous:
+        seq_dir = out_dir / "continuous_frames"
+        seq_dir.mkdir(parents=True, exist_ok=True)
+        total_f = max(2, args.total_frames)
+        for f in range(total_f):
+            u = f / (total_f - 1)  # 0.0 -> 1.0 across entire Short
+            if u < 0.14:
+                # Phase A: Intact hand exterior -> fly toward index knuckle
+                k = u / 0.14
+                az = math.radians(-18.0 + 6.0 * k)
+                el = math.radians(10.0 - 2.0 * k)
+                dist = full_radius * (3.60 - 0.85 * k)
+                use_center = full_center.lerp(base_target, k * 0.6)
+                apply_knuckle_stage("intact", False, 0.0, 0.4)
+            elif u < 0.30:
+                # Phase B: Skin window peels open -> red tendons & white ligaments revealed
+                k = (u - 0.14) / 0.16
+                az = math.radians(-12.0 + 16.0 * k)
+                el = math.radians(8.0 - 2.0 * k)
+                dist = radius * (3.20 - 0.65 * k)
+                use_center = base_target
+                apply_knuckle_stage("cut", True, 0.015 * k, 0.75 + 0.25 * k)
+            elif u < 0.72:
+                # Phase C: Macro push-in -> finger pulls apart, bubble inflates & pulses
+                k = (u - 0.30) / 0.42
+                az = math.radians(4.0 + 14.0 * math.sin(k * math.pi))
+                el = math.radians(6.0 - 2.0 * k)
+                dist = radius * (2.55 - 0.35 * math.sin(k * math.pi * 0.5))
+                use_center = base_target
+                pull = 0.015 + 0.055 * math.sin(k * math.pi * 0.65)
+                bscale = 0.90 + 0.52 * math.sin(k * math.pi * 0.75)
+                apply_knuckle_stage("cut", k < 0.35, pull, bscale)
+            else:
+                # Phase D: Smooth pull-back -> joint settles & hand closes
+                k = (u - 0.72) / 0.28
+                az = math.radians(4.0 - 16.0 * k)
+                el = math.radians(4.0 + 6.0 * k)
+                dist = radius * 2.40 + (full_radius * 3.45 - radius * 2.40) * k
+                use_center = base_target.lerp(full_center, k * 0.85)
+                apply_knuckle_stage("intact" if k > 0.65 else "cut", k <= 0.65, 0.04 * (1.0 - k), 1.1 - 0.5 * k)
+
+            cam.location = Vector(
+                (
+                    use_center.x + dist * math.sin(az) * math.cos(el),
+                    use_center.y - dist * math.cos(az) * math.cos(el),
+                    use_center.z + dist * math.sin(el),
+                )
+            )
+            cam_target.location = use_center
+            cam.data.dof.use_dof = True
+            cam.data.dof.focus_distance = (cam.location - focus_center).length
+            cam.data.dof.aperture_fstop = 4.8
+            out_file = seq_dir / f"frame_{f:04d}.png"
+            scene.render.filepath = str(out_file)
+            bpy.ops.render.render(write_still=True)
+            if f % 15 == 0 or f == total_f - 1:
+                print(f"[blender] Continuous frame {f + 1}/{total_f}", flush=True)
+        return 0
 
     presets = shot_presets(args.num_scenes)
     selected_indices = (
@@ -921,7 +1227,6 @@ def main() -> int:
 
         if gum_obj is not None and "FMA7131" in part_map and "FMA7148" in part_map:
             if idx == 0:
-                # Entering esophagus!
                 e_mn, e_mx = world_bounds([part_map["FMA7131"]])
                 gum_obj.location = Vector(((e_mn.x + e_mx.x) * 0.5, e_mn.y - 0.02, e_mn.z + (e_mx.z - e_mn.z) * 0.55))
                 gum_obj.hide_render = False
@@ -933,25 +1238,28 @@ def main() -> int:
                 gum_obj.location = (d_mn + d_mx) * 0.5 + Vector((0, -0.10, 0))
                 gum_obj.hide_render = False
 
-        # Knuckle joint traction + bubble expansion choreography!
+        # Outside-in knuckle joint progression: intact hand -> peeled skin + tendons -> macro joint cavitation!
         if joint_pair_objs is not None:
-            _, ob = joint_pair_objs
-            ob.location = joint_orig_loc_b + joint_axis * pr["pull"]
-            if cav_core is not None:
-                sc = pr["accent_scale"]
-                cav_core.scale = (sc, sc, sc)
-            if cav_ring is not None:
-                rs = pr["accent_scale"] * 1.05
-                cav_ring.scale = (rs, rs, rs)
+            if idx == 0:
+                apply_knuckle_stage("intact", False, 0.0, 0.5)
+            elif idx == 1:
+                apply_knuckle_stage("cut", True, 0.025, 0.95)
+            elif idx in (2, 3):
+                apply_knuckle_stage("cut", False, pr["pull"], pr["accent_scale"])
+            elif idx == 4:
+                apply_knuckle_stage("cut", True, 0.020, 0.90)
+            else:
+                apply_knuckle_stage("intact", False, 0.0, 0.6)
 
         # Goosebumps hair straightening choreography
         if hero_hair is not None:
             tilt = -0.18 if idx in (0, 4) else 0.10
             hero_hair.rotation_euler = (0.0, tilt, 0.0)
 
-        # Frame camera cleanly (use full assembly bounds on wide_overview!)
-        use_center = (full_center - Vector((0, 0, full_radius * 0.14))) if pr["name"] == "wide_overview" else base_target
-        use_radius = full_radius if pr["name"] == "wide_overview" else radius
+        # Frame camera cleanly (use full assembly bounds on intact establishing & wide overview!)
+        use_full = pr["name"] == "wide_overview" or (joint_pair_objs is not None and idx == 0)
+        use_center = (full_center - Vector((0, 0, full_radius * 0.14))) if use_full else base_target
+        use_radius = full_radius if use_full else radius
 
         frames = max(1, args.frames_per_scene)
         for f in range(frames):
@@ -959,7 +1267,6 @@ def main() -> int:
             az = math.radians(pr["az"] + (t - 0.5) * 14.0)
             el = math.radians(pr["el"] + (t - 0.5) * 4.0)
             dist = use_radius * pr["dist"] * (1.06 - 0.12 * t)
-            # BodyParts3D front faces -Y!
             cam_x = use_center.x + dist * math.sin(az) * math.cos(el)
             cam_y = use_center.y - dist * math.cos(az) * math.cos(el)
             cam_z = use_center.z + dist * math.sin(el)

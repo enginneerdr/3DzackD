@@ -270,26 +270,27 @@ def generate_script(topic_entry: dict[str, Any], mock: bool) -> dict[str, Any]:
 
     system_prompt = (
         "You are a lead scriptwriter & 3D director for Zack D. Films-style human body Shorts. "
-        "Write ONE cohesive 6-scene Audio-Visual (AV) screenplay (total 85-110 words, ~30-38s spoken) "
-        "that sounds like a sharp friend narrating a movie trailer—NEVER a biology textbook.\n\n"
-        "GOLDEN EXAMPLE (imitate this exact rhythm, simplicity, and visual continuity):\n"
+        "Write ONE cohesive 6-scene Audio-Visual (AV) screenplay (total 75-92 words, ~26-31s spoken) "
+        "in STRICT SECOND PERSON ('you', 'your') that sounds like an energetic friend narrating a movie trailer—NEVER a textbook.\n\n"
+        "GOLDEN EXAMPLE (imitate this exact 2nd-person energy, simplicity, and outside-in flow):\n"
         '  "visual_bible": {\n'
         '    "hero_object": "only include a foreign object if the topic literally involves one (e.g. swallowed gum or coin); otherwise leave empty string",\n'
         '    "tissue_palette": "healthy rose-coral translucent tissue with fine wet specular sheen",\n'
         '    "fluid_or_accent": "warm translucent amber stomach acid with micro-bubbles",\n'
-        '    "studio_lighting": "warm softbox top-left key light, crisp cool rim light, dark charcoal-slate backdrop"\n'
+        '    "studio_lighting": "bright daylight softbox key light, crisp white rim light, sky-blue blueprint backdrop"\n'
         "  },\n"
-        '  Shot 1 (Establishing cutaway): "If you swallow chewing gum, it doesn\'t actually stay inside you for seven years."\n'
-        '  Shot 2 (Medium cross-section): "The second it hits your stomach, strong acid tears the sugar right off..."\n'
+        '  Shot 1 (Intact exterior): "When you swallow chewing gum, it doesn\'t actually stay inside you for seven years."\n'
+        '  Shot 2 (Skin/cutaway peel): "The second it hits your stomach, strong acid tears the sugar right off..."\n'
         '  Shot 3 (Extreme macro): "but the rubbery base? Your stomach simply can\'t melt it."\n'
-        '  Shot 4 (Interior tracking view): "So your gut squeezes it forward in tight waves—just like tough food."\n'
-        '  Shot 5 (Wide anatomical path): "Within three days, it exits your body completely intact."\n'
-        '  Shot 6 (Tight payoff frame): "It only gets dangerous if you swallow huge piles at once—one piece barely slows your body down."\n\n'
+        '  Shot 4 (Interior tracking): "So your gut squeezes it forward in tight waves—just like tough food."\n'
+        '  Shot 5 (Wide overview): "Within three days, it exits your body completely intact."\n'
+        '  Shot 6 (Tight payoff): "Unless you swallow huge piles at once, one piece barely slows you down."\n\n'
         "SCRIPT RULES:\n"
-        "- Drop straight into the physical twist in Shot 1 (NO 'Ever heard', 'Did you know', 'Have you ever', 'Let's see', 'Today').\n"
+        "- MUST speak directly to the viewer in 2nd person ('you', 'your') in almost every line.\n"
+        "- Drop straight into the physical action in Shot 1 (NO 'Ever heard', 'Did you know', 'Have you ever', 'Let's see', 'Today').\n"
         "- ZERO dry jargon without plain English (BANNED standalone terms: duodenum, chyme, bolus, peristaltic, "
         "sphenopalatine, borborygmi, upper esophageal sphincter, epithelial). Say 'muscle waves', 'upper gut', 'stomach lining'.\n"
-        "- 10-18 words per scene, crisp pauses with '...' or '—'.\n"
+        "- 9-16 words per scene, punchy active verbs, crisp pacing.\n"
         "- Final line: punchy reveal/loop. NO 'Next time...', NO 'Like and subscribe'.\n"
         "- Stay strictly faithful to verified facts (no fearmongering or cure claims).\n\n"
         "6-SHOT FILM GRAMMAR (strictly match `shot_type` AND `visual_prompt` to narration):\n"
@@ -739,9 +740,9 @@ def _split_for_orpheus(text: str, max_chars: int = 185) -> list[str]:
 
 
 def _build_voice_lift_filter() -> str:
-    """Clean FFmpeg pitch + pace lift keeping natural male timbre (higher Hz, punchier energy)."""
-    pitch = float(os.getenv("VOICE_PITCH_FACTOR", "1.06").strip() or "1.06")
-    tempo = float(os.getenv("VOICE_TEMPO", "1.04").strip() or "1.04")
+    """Clean FFmpeg pitch + pace lift keeping natural male timbre (~160-175 Hz energetic delivery)."""
+    pitch = float(os.getenv("VOICE_PITCH_FACTOR", "1.14").strip() or "1.14")
+    tempo = float(os.getenv("VOICE_TEMPO", "1.06").strip() or "1.06")
     pitch = max(0.85, min(1.25, pitch))
     tempo = max(0.85, min(1.30, tempo))
     parts = ["aresample=44100"]
@@ -902,8 +903,8 @@ def synthesize_tts(text: str, audio_path: Path, vocal_direction: str = "") -> tu
                 print(f"[warn] Groq Orpheus TTS failed ({exc}); falling back to edge-tts.")
 
     primary_voice = os.getenv("TTS_VOICE", "en-US-AndrewMultilingualNeural").strip()
-    rate = os.getenv("TTS_RATE", "+12%").strip()
-    pitch = os.getenv("TTS_PITCH", "+8Hz").strip()
+    rate = os.getenv("TTS_RATE", "+15%").strip()
+    pitch = os.getenv("TTS_PITCH", "+18Hz").strip()
     voices = list(
         dict.fromkeys(
             [primary_voice, "en-US-AndrewNeural", "en-US-BrianNeural", "en-US-GuyNeural", "en-US-ChristopherNeural"]
@@ -1025,7 +1026,7 @@ ScaledBorderAndShadow: yes
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: Default,DejaVu Sans,84,&H00FFFFFF,&H0000E6FF,&H00000000,&H80000000,-1,0,0,0,100,100,1,0,1,9,4,2,70,70,500,1
+Style: Default,DejaVu Sans,64,&H00FFFFFF,&H0000E6FF,&H00000000,&H80000000,-1,0,0,0,100,100,0.5,0,1,5,2,2,80,80,430,1
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
@@ -1052,7 +1053,7 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
                 rendered_parts = []
                 for j, w in enumerate(chunk):
                     global_idx = i + j
-                    clean = escape_ass_text(w["text"].upper())
+                    clean = escape_ass_text(w["text"])
                     is_emph = global_idx in emph_indices
                     if is_emph and j == active_offset:
                         # Punchy yellow pop right as the important word is stressed
@@ -1193,6 +1194,9 @@ def run_blender_renderer(topic_id: str, run_dir: Path, num_scenes: int) -> bool:
     height = int(os.getenv("BLENDER_HEIGHT", str(HEIGHT)))
     samples = int(os.getenv("BLENDER_SAMPLES", "24"))
     frames_per_scene = max(1, int(os.getenv("BLENDER_FRAMES_PER_SCENE", "1")))
+    style = os.getenv("BLENDER_STYLE", "zackd").strip() or "zackd"
+    continuous = os.getenv("BLENDER_CONTINUOUS", "false").strip().lower() in ("1", "true", "yes")
+    total_frames = max(60, int(os.getenv("BLENDER_TOTAL_FRAMES", "750")))
 
     cmd = [
         blender_bin,
@@ -1214,10 +1218,14 @@ def run_blender_renderer(topic_id: str, run_dir: Path, num_scenes: int) -> bool:
         str(samples),
         "--frames-per-scene",
         str(frames_per_scene),
+        "--style",
+        style,
     ]
+    if continuous:
+        cmd.extend(["--continuous", "--total-frames", str(total_frames)])
     print(
-        f"[blender] Rendering {num_scenes} real 3D anatomy scenes for '{topic_id}' "
-        f"({width}x{height}, {samples} samples, {frames_per_scene} frame/scene)..."
+        f"[blender] Rendering real 3D anatomy for '{topic_id}' "
+        f"({width}x{height}, {samples} samples, style={style}, continuous={continuous})..."
     )
     res = subprocess.run(cmd, capture_output=True, text=True)
     if res.returncode != 0:
@@ -1244,9 +1252,9 @@ def render_scene_clip(
     audio_af = (
         "highpass=f=85,"
         "equalizer=f=180:t=q:w=1.0:g=1.2,"
-        "equalizer=f=3200:t=q:w=1.2:g=2.5,"
-        "acompressor=threshold=-18dB:ratio=3:attack=10:release=120,"
-        "loudnorm=I=-16:TP=-1.5:LRA=7,"
+        "equalizer=f=3200:t=q:w=1.2:g=2.8,"
+        "acompressor=threshold=-16dB:ratio=4:attack=6:release=80,"
+        "loudnorm=I=-12.5:TP=-1.0:LRA=2.2,"
         f"apad=whole_dur={padded_dur:.3f}"
     )
 
@@ -1475,12 +1483,22 @@ def main() -> int:
     visual_engine = os.getenv("VISUAL_ENGINE", "blender").strip().lower()
     blender_topic_id = None
     blender_ok = False
-    if not args.mock and visual_engine in ("blender", "auto"):
+    continuous_dir = run_dir / "continuous_frames"
+    pre_rendered_cont = continuous_dir.exists() and len(list(continuous_dir.glob("frame_*.png"))) >= 10
+    if pre_rendered_cont:
+        blender_topic_id = resolve_blender_topic_id(topic_entry) or run_slug
+        blender_ok = True
+    elif not args.mock and visual_engine in ("blender", "auto"):
         blender_topic_id = resolve_blender_topic_id(topic_entry)
         if blender_topic_id:
             blender_ok = run_blender_renderer(blender_topic_id, run_dir, len(script["scenes"]))
 
+    continuous_dir = run_dir / "continuous_frames"
+    continuous_frames = sorted(continuous_dir.glob("frame_*.png")) if continuous_dir.exists() else []
+    has_continuous = blender_ok and len(continuous_frames) >= 10
+
     clip_paths: list[Path] = []
+    aud_paths: list[Path] = []
     scene_word_groups: list[dict[str, Any]] = []
     cut_times_ms: list[int] = []
     cumulative_offset = 0.0
@@ -1495,7 +1513,7 @@ def main() -> int:
         aud_path = run_dir / f"scene_{i:02d}.mp3"
         clip_path = run_dir / f"scene_{i:02d}.mp4"
 
-        if i > 0:
+        if i > 0 and not has_continuous:
             cut_times_ms.append(max(0, int((cumulative_offset - 0.06) * 1000)))
 
         print(f"[3/5] Scene {i + 1}/{len(script['scenes'])}: generating energetic voiceover + 3D visual...")
@@ -1511,7 +1529,7 @@ def main() -> int:
 
         has_blender_seq = frames_dir.exists() and len(list(frames_dir.glob("frame_*.png"))) >= 2
         has_blender_img = blender_ok and img_path.exists()
-        if blender_ok and (has_blender_seq or has_blender_img):
+        if has_continuous or (blender_ok and (has_blender_seq or has_blender_img)):
             img_src = f"blender:bodyparts3d:{blender_topic_id}"
             qa_info = {"score": 10, "issues": "verified BodyParts3D geometry", "retried": False}
             used_bodyparts3d = True
@@ -1542,17 +1560,94 @@ def main() -> int:
             }
         )
 
-        render_scene_clip(
-            img_path,
-            aud_path,
-            clip_path,
-            scene["camera_motion"],
-            scene_dur,
-            frames_dir=frames_dir if has_blender_seq else None,
-            denoise_cycles=used_bodyparts3d and blender_ok,
+        # Pad each narration segment to scene_dur + 0.14s for clean pacing
+        padded_aud = run_dir / f"scene_{i:02d}_pad.wav"
+        subprocess.run(
+            [
+                "ffmpeg",
+                "-y",
+                "-i",
+                str(aud_path),
+                "-af",
+                (
+                    "highpass=f=85,"
+                    "equalizer=f=180:t=q:w=1.0:g=1.2,"
+                    "equalizer=f=3200:t=q:w=1.2:g=2.8,"
+                    "acompressor=threshold=-16dB:ratio=4:attack=6:release=80,"
+                    "loudnorm=I=-12.5:TP=-1.0:LRA=2.2,"
+                    f"apad=whole_dur={scene_dur + 0.14:.3f}"
+                ),
+                "-t",
+                f"{scene_dur + 0.14:.3f}",
+                "-ar",
+                "44100",
+                "-ac",
+                "2",
+                str(padded_aud),
+            ],
+            check=True,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.PIPE,
         )
-        clip_paths.append(clip_path)
+        aud_paths.append(padded_aud)
+
+        if not has_continuous:
+            render_scene_clip(
+                img_path,
+                aud_path,
+                clip_path,
+                scene["camera_motion"],
+                scene_dur,
+                frames_dir=frames_dir if has_blender_seq else None,
+                denoise_cycles=used_bodyparts3d and blender_ok,
+            )
+            clip_paths.append(clip_path)
         cumulative_offset += scene_dur + 0.14
+
+    if has_continuous:
+        full_aud = run_dir / "full_narration.wav"
+        aud_concat = run_dir / "aud_concat.txt"
+        aud_concat.write_text("\n".join(f"file '{p.resolve()}'" for p in aud_paths) + "\n", encoding="utf-8")
+        subprocess.run(
+            ["ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", str(aud_concat), "-c", "copy", str(full_aud)],
+            check=True,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.PIPE,
+        )
+        aud_concat.unlink(missing_ok=True)
+        cont_clip = run_dir / "continuous_clip.mp4"
+        src_fps = max(1.0, len(continuous_frames) / max(1.0, cumulative_offset))
+        subprocess.run(
+            [
+                "ffmpeg",
+                "-y",
+                "-framerate",
+                f"{src_fps:.4f}",
+                "-i",
+                str(continuous_dir / "frame_%04d.png"),
+                "-i",
+                str(full_aud),
+                "-vf",
+                f"hqdn3d=1.2:1.2:2.0:2.0,scale={WIDTH}:{HEIGHT}:force_original_aspect_ratio=increase,crop={WIDTH}:{HEIGHT},fps={FPS},format=yuv420p",
+                "-t",
+                f"{cumulative_offset:.3f}",
+                "-c:v",
+                "libx264",
+                "-preset",
+                "veryfast",
+                "-crf",
+                "19",
+                "-c:a",
+                "aac",
+                "-b:a",
+                "192k",
+                str(cont_clip),
+            ],
+            check=True,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.PIPE,
+        )
+        clip_paths = [cont_clip]
 
     ass_path = run_dir / "captions.ass"
     print("[4/5] Building emphasis captions + SFX + assembling final 1080x1920 MP4...")

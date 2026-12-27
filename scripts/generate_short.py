@@ -1201,6 +1201,8 @@ def run_blender_renderer(topic_id: str, run_dir: Path, num_scenes: int) -> bool:
     cmd = [
         blender_bin,
         "--background",
+        "--python-exit-code",
+        "1",
         "--python",
         str(script_path),
         "--",
@@ -1235,6 +1237,11 @@ def run_blender_renderer(topic_id: str, run_dir: Path, num_scenes: int) -> bool:
     for line in res.stdout.splitlines():
         if line.startswith("[blender]"):
             print(line)
+    has_out = (run_dir / "scene_00.png").exists() or (run_dir / "continuous_frames" / "frame_0000.png").exists()
+    if not has_out:
+        tail = (res.stdout + "\n" + res.stderr)[-800:]
+        print(f"[warn] Blender exited 0 but produced no frames:\n{tail}")
+        return False
     return True
 
 

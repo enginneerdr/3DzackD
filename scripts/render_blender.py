@@ -724,7 +724,8 @@ def build_knuckle_outer_layers(
     win.hide_render = True
     b_mod = palm_cut.modifiers.new("SkinWindow", "BOOLEAN")
     b_mod.operation = "DIFFERENCE"
-    b_mod.solver = "FAST"
+    solvers = [i.identifier for i in b_mod.bl_rna.properties["solver"].enum_items]
+    b_mod.solver = "FLOAT" if "FLOAT" in solvers else ("FAST" if "FAST" in solvers else solvers[0])
     b_mod.object = win
     sol = palm_cut.modifiers.new("SkinRim", "SOLIDIFY")
     sol.thickness = sz.x * 0.016

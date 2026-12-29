@@ -3,9 +3,8 @@
 
 Downloads BodyParts3D FMA7148.stl (stomach), keeps the camera completely still
 (framed so the stomach fills ~75% of the frame width), and deforms the stomach
-mesh vertices across 48 frames (12 fps = 4.0s) along a smooth curved 3D
-centerline from the upper body to the pylorus (35% squeeze, wide soft falloff,
-smoothed mesh, living-tissue SSS + micro-bump shader, soft gradient backdrop & rim).
+mesh vertices across 48 frames (12 fps = 4.0s) with a full-ring peristaltic
+squeeze wave (both outer and inner curves move inward clearly).
 
 Usage:
   blender --background --python-exit-code 1 --python scripts/test_stomach_wave.py
@@ -37,7 +36,7 @@ WIDTH = 540
 HEIGHT = 960
 FPS = 12
 TOTAL_FRAMES = 48
-SAMPLES = 10
+SAMPLES = 28
 
 
 def parse_args() -> argparse.Namespace:
@@ -88,17 +87,21 @@ def setup_world_and_lights(center: Vector, radius: float) -> None:
     tex_coord = nt.nodes.new("ShaderNodeTexCoord")
     sep = nt.nodes.new("ShaderNodeSeparateXYZ")
     ramp = nt.nodes.new("ShaderNodeValToRGB")
-    ramp.color_ramp.elements[0].position = 0.0
-    ramp.color_ramp.elements[0].color = (0.018, 0.040, 0.085, 1.0)
-    mid = ramp.color_ramp.elements.new(0.50)
-    mid.color = (0.095, 0.215, 0.340, 1.0)
-    ramp.color_ramp.elements[1].position = 1.0
-    ramp.color_ramp.elements[1].color = (0.022, 0.050, 0.100, 1.0)
+
+    # Configure both default stops BEFORE inserting mid-stop so no white stop remains at 1.0
+    e_bot = ramp.color_ramp.elements[0]
+    e_top = ramp.color_ramp.elements[1]
+    e_bot.position = 0.0
+    e_bot.color = (0.015, 0.032, 0.068, 1.0)
+    e_top.position = 1.0
+    e_top.color = (0.020, 0.042, 0.088, 1.0)
+    e_mid = ramp.color_ramp.elements.new(0.50)
+    e_mid.color = (0.070, 0.145, 0.235, 1.0)
 
     nt.links.new(tex_coord.outputs["Window"], sep.inputs["Vector"])
     nt.links.new(sep.outputs["Y"], ramp.inputs["Fac"])
     nt.links.new(ramp.outputs["Color"], bg.inputs["Color"])
-    bg.inputs["Strength"].default_value = 1.05
+    bg.inputs["Strength"].default_value = 0.55
     nt.links.new(bg.outputs["Background"], out.inputs["Surface"])
 
     def add_area(name: str, offset: Vector, energy: float, color: tuple[float, float, float], size: float) -> None:
@@ -112,19 +115,15 @@ def setup_world_and_lights(center: Vector, radius: float) -> None:
         lobj.location = center + offset * radius
         lobj.rotation_euler = (center - lobj.location).to_track_quat("-Z", "Y").to_euler()
 
-    e = max(14.0, (radius ** 2) * 36.0)
-    # Warm softbox key light
-    add_area("Key", Vector((-1.9, -2.5, 1.7)), e * 1.45, (1.0, 0.93, 0.86), radius * 2.5)
-    # Crisp cool rim light behind-right so edges stand out against the gradient
-    add_area("RimRight", Vector((2.1, 2.0, 1.2)), e * 3.10, (0.68, 0.90, 1.0), radius * 1.5)
-    # Secondary back-left rim to separate the upper-left curve
-    add_area("RimLeft", Vector((-2.2, 1.9, 0.6)), e * 1.65, (0.85, 0.93, 1.0), radius * 1.7)
-    # Gentle soft fill
-    add_area("Fill", Vector((1.8, -2.2, -0.6)), e * 0.45, (0.75, 0.84, 0.95), radius * 2.8)
+    e = max(16.0, (radius ** 2) * 42.0)
+    # One strong side light for rich 3D sculpting & deep shadow falloff
+    add_area("SideKey", Vector((-2.8, -1.1, 1.1)), e * 2.40, (1.0, 0.93, 0.86), radius * 1.9)
+    # Crisp cool rim light behind-right to separate edges cleanly
+    add_area("RimLight", Vector((2.3, 2.3, 1.0)), e * 3.40, (0.68, 0.90, 1.0), radius * 1.4)
 
 
 def build_stomach_material() -> bpy.types.Material:
-    """Warm living-tissue shader: pink-red base, soft SSS, fine organic bumps, satin non-plastic finish."""
+    """Deeper, richer living red-pink tissue with soft wet shine and fine organic bumps."""
     mat = bpy.data.materials.new("StomachWaveMat")
     mat.use_nodes = True
     nt = mat.node_tree
@@ -132,34 +131,32 @@ def build_stomach_material() -> bpy.types.Material:
     out = nt.nodes.new("ShaderNodeOutputMaterial")
     bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
 
-    # Warmer living pink-red tissue base
-    bsdf.inputs["Base Color"].default_value = (0.76, 0.25, 0.27, 1.0)
+    bsdf.inputs["Base Color"].default_value = (0.56, 0.10, 0.13, 1.0)
     if "Roughness" in bsdf.inputs:
-        bsdf.inputs["Roughness"].default_value = 0.38
+        bsdf.inputs["Roughness"].default_value = 0.25
     for s_name in ("Subsurface Weight", "Subsurface"):
         if s_name in bsdf.inputs:
-            bsdf.inputs[s_name].default_value = 0.42
+            bsdf.inputs[s_name].default_value = 0.30
             break
     if "Subsurface Scale" in bsdf.inputs:
-        bsdf.inputs["Subsurface Scale"].default_value = 0.06
+        bsdf.inputs["Subsurface Scale"].default_value = 0.05
     for c_name in ("Coat Weight", "Clearcoat"):
         if c_name in bsdf.inputs:
-            bsdf.inputs[c_name].default_value = 0.16
+            bsdf.inputs[c_name].default_value = 0.42
             break
     for cr_name in ("Coat Roughness", "Clearcoat Roughness"):
         if cr_name in bsdf.inputs:
-            bsdf.inputs[cr_name].default_value = 0.32
+            bsdf.inputs[cr_name].default_value = 0.18
             break
 
-    # Fine surface micro-bumps for organic living tissue texture
     tex_coord = nt.nodes.new("ShaderNodeTexCoord")
     noise = nt.nodes.new("ShaderNodeTexNoise")
-    noise.inputs["Scale"].default_value = 26.0
+    noise.inputs["Scale"].default_value = 28.0
     noise.inputs["Detail"].default_value = 6.0
-    noise.inputs["Roughness"].default_value = 0.58
+    noise.inputs["Roughness"].default_value = 0.56
     bump = nt.nodes.new("ShaderNodeBump")
-    bump.inputs["Strength"].default_value = 0.065
-    bump.inputs["Distance"].default_value = 0.015
+    bump.inputs["Strength"].default_value = 0.045
+    bump.inputs["Distance"].default_value = 0.012
 
     nt.links.new(tex_coord.outputs["Object"], noise.inputs["Vector"])
     nt.links.new(noise.outputs["Fac"], bump.inputs["Height"])
@@ -191,7 +188,10 @@ def build_curved_centerline(rest_coords: list[Vector], mn: Vector, sz: Vector, n
         pts = [v for cw, v in tagged if abs(cw - target) <= win_half]
         if not pts:
             pts = [v for _, v in sorted(tagged, key=lambda x: abs(x[0] - target))[:12]]
-        raw_pts.append(sum(pts, Vector((0.0, 0.0, 0.0))) / len(pts))
+        xs = [p.x for p in pts]
+        ys = [p.y for p in pts]
+        zs = [p.z for p in pts]
+        raw_pts.append(Vector(((min(xs) + max(xs)) * 0.5, (min(ys) + max(ys)) * 0.5, (min(zs) + max(zs)) * 0.5)))
 
     pts_s = list(raw_pts)
     for _ in range(6):
@@ -214,11 +214,24 @@ def main() -> int:
     scene.cycles.device = "CPU"
     scene.cycles.samples = SAMPLES
     scene.cycles.use_adaptive_sampling = True
-    scene.cycles.adaptive_threshold = 0.04
-    scene.cycles.use_denoising = False
-    scene.cycles.max_bounces = 3
-    scene.cycles.diffuse_bounces = 1
+    scene.cycles.adaptive_threshold = 0.015
+    scene.cycles.filter_width = 1.65
+    scene.cycles.max_bounces = 4
+    scene.cycles.diffuse_bounces = 2
     scene.cycles.glossy_bounces = 2
+
+    # Enable OpenImageDenoise when compiled into Blender (e.g. Blender 5.0 on CI)
+    try:
+        scene.cycles.use_denoising = True
+        if hasattr(scene.cycles, "denoiser"):
+            avail = [i.identifier for i in scene.cycles.bl_rna.properties["denoiser"].enum_items]
+            if "OPENIMAGEDENOISE" in avail:
+                scene.cycles.denoiser = "OPENIMAGEDENOISE"
+            elif not avail:
+                scene.cycles.use_denoising = False
+    except Exception:
+        scene.cycles.use_denoising = False
+
     scene.render.resolution_x = WIDTH
     scene.render.resolution_y = HEIGHT
     scene.render.resolution_percentage = 100
@@ -256,12 +269,10 @@ def main() -> int:
     obj.data.update()
     obj.data.materials.append(build_stomach_material())
 
-    # Post-deformation SMOOTH modifier removes any micro-creases at 35% squeeze
     post_smooth = obj.modifiers.new("PostDeformSmooth", "SMOOTH")
     post_smooth.factor = 0.50
     post_smooth.iterations = 4
 
-    # Precompute rest coordinates & map every vertex to its closest point on the curved 3D centerline
     rest_coords = [v.co.copy() for v in obj.data.vertices]
     mn = Vector((min(v.x for v in rest_coords), min(v.y for v in rest_coords), min(v.z for v in rest_coords)))
     mx = Vector((max(v.x for v in rest_coords), max(v.y for v in rest_coords), max(v.z for v in rest_coords)))
@@ -284,13 +295,13 @@ def main() -> int:
         vert_s.append(best_i / (n_cl - 1))
         vert_cl_pt.append(centerline[best_i])
 
-    # Smooth s and centerline anchor across mesh edges so neighboring vertices deform in unison (zero creases)
+    # Smooth both s and cl_pt across mesh topology so outer & inner walls contract cleanly together
     bm_topo = bmesh.new()
     bm_topo.from_mesh(obj.data)
     bm_topo.verts.ensure_lookup_table()
     neighbors = [[e.other_vert(v).index for e in v.link_edges] for v in bm_topo.verts]
     bm_topo.free()
-    for _ in range(12):
+    for _ in range(16):
         new_s = list(vert_s)
         new_cl = list(vert_cl_pt)
         for idx, nbs in enumerate(neighbors):
@@ -298,8 +309,8 @@ def main() -> int:
                 continue
             avg_s = sum(vert_s[nb] for nb in nbs) / len(nbs)
             avg_cl = sum((vert_cl_pt[nb] for nb in nbs), Vector((0.0, 0.0, 0.0))) / len(nbs)
-            new_s[idx] = vert_s[idx] * 0.35 + avg_s * 0.65
-            new_cl[idx] = vert_cl_pt[idx] * 0.35 + avg_cl * 0.65
+            new_s[idx] = vert_s[idx] * 0.45 + avg_s * 0.55
+            new_cl[idx] = vert_cl_pt[idx] * 0.45 + avg_cl * 0.55
         vert_s = new_s
         vert_cl_pt = new_cl
 
@@ -330,7 +341,7 @@ def main() -> int:
             continue
         t = f / (TOTAL_FRAMES - 1)
         wave_s = -0.22 + 1.44 * t
-        bulge_s = wave_s + 0.30
+        bulge_s = wave_s + 0.28
 
         mesh_verts = obj.data.vertices
         for idx, rv in enumerate(rest_coords):
@@ -338,10 +349,10 @@ def main() -> int:
             c_loc = vert_cl_pt[idx]
             radial = rv - c_loc
 
-            # Clearly visible 35% squeeze ring with wide soft falloff
-            pinch = math.exp(-((s - wave_s) / 0.23) ** 2)
-            bulge = math.exp(-((s - bulge_s) / 0.25) ** 2)
-            scale_r = 1.0 - 0.35 * pinch + 0.06 * bulge
+            # Full-ring 38% radial squeeze so BOTH outer and inner outlines visibly narrow
+            pinch = math.exp(-((s - wave_s) / 0.21) ** 2)
+            bulge = math.exp(-((s - bulge_s) / 0.24) ** 2)
+            scale_r = 1.0 - 0.38 * pinch + 0.05 * bulge
             mesh_verts[idx].co = c_loc + radial * scale_r
 
         obj.data.update()
@@ -361,7 +372,7 @@ def main() -> int:
                 "-i",
                 str(FRAMES_DIR / "frame_%04d.png"),
                 "-vf",
-                "hqdn3d=1.2:1.2:2.0:2.0,format=yuv420p",
+                "hqdn3d=2.0:2.0:3.0:3.0,format=yuv420p",
                 "-r",
                 str(FPS),
                 "-c:v",
@@ -369,7 +380,7 @@ def main() -> int:
                 "-preset",
                 "medium",
                 "-crf",
-                "20",
+                "19",
                 "-movflags",
                 "+faststart",
                 str(mp4_path),

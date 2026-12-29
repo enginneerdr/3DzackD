@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 """Standalone 4-second stomach peristalsis mesh-deformation test.
 
-Downloads BodyParts3D FMA7148.stl (stomach), keeps the camera completely still,
-and deforms the stomach mesh vertices across 48 frames (12 fps = 4.0s) with a
-deep, phone-visible muscular squeeze wave traveling along the J-curve.
+Downloads BodyParts3D FMA7148.stl (stomach), keeps the camera completely still
+(framed so the stomach fills ~75% of the frame width), and deforms the stomach
+mesh vertices across 48 frames (12 fps = 4.0s) along a smooth curved 3D
+centerline from the upper body to the pylorus (max 25% squeeze, wide soft
+falloff, smoothed mesh with zero tearing).
 
 Usage:
   blender --background --python-exit-code 1 --python scripts/test_stomach_wave.py
@@ -41,7 +43,7 @@ SAMPLES = 10
 def parse_args() -> argparse.Namespace:
     argv = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else []
     p = argparse.ArgumentParser()
-    p.add_argument("--max-frames", type=int, default=TOTAL_FRAMES, help="Optional subset for quick local smoke test")
+    p.add_argument("--frames", type=str, default="", help="Optional comma-separated frame indices for local check")
     p.add_argument("--skip-encode", action="store_true", help="Skip FFmpeg MP4 encoding")
     return p.parse_args(argv)
 
@@ -98,7 +100,7 @@ def setup_world_and_lights(center: Vector, radius: float) -> None:
         lobj.location = center + offset * radius
         lobj.rotation_euler = (center - lobj.location).to_track_quat("-Z", "Y").to_euler()
 
-    e = max(14.0, (radius ** 2) * 40.0)
+    e = max(14.0, (radius ** 2) * 36.0)
     add_area("Key", Vector((-1.8, -2.4, 1.8)), e * 1.6, (1.0, 0.94, 0.87), radius * 2.2)
     add_area("Rim", Vector((2.2, 1.8, 1.2)), e * 2.2, (0.55, 0.88, 1.0), radius * 1.6)
     add_area("Fill", Vector((2.0, -2.0, -0.5)), e * 0.5, (0.7, 0.82, 0.95), radius * 2.6)
@@ -124,6 +126,47 @@ def build_stomach_material() -> bpy.types.Material:
             break
     nt.links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
     return mat
+
+
+def build_curved_centerline(rest_coords: list[Vector], mn: Vector, sz: Vector, num_samples: int = 80) -> list[Vector]:
+    """Compute a smooth 3D centerline along the stomach's J-curve (upper body -> pylorus)."""
+    # Inner lesser-curvature pivot around which the stomach J-curve wraps
+    pivot_x = mn.x + sz.x * 0.24
+    pivot_z = mn.z + sz.z * 0.58
+
+    # Unwrap angle clockwise from upper body/fundus (~ +115 deg) down to pylorus (~ -145 deg)
+    tagged: list[tuple[float, Vector]] = []
+    for v in rest_coords:
+        ang = math.atan2(v.z - pivot_z, v.x - pivot_x)  # [-pi, pi]
+        # Shift cut to +135 deg (+2.356 rad) so upper-left -> right -> bottom-left is monotonic
+        cw = (2.356 - ang) % (2.0 * math.pi)
+        tagged.append((cw, v))
+
+    tagged.sort(key=lambda x: x[0])
+    min_cw = tagged[0][0]
+    max_cw = tagged[-1][0]
+    span_cw = max(max_cw - min_cw, 1e-6)
+
+    # Sample overlapping windows along the unwrapped curve, then Gaussian-smooth the 3D points
+    raw_pts: list[Vector] = []
+    win_half = span_cw * 0.08
+    for i in range(num_samples):
+        target = min_cw + span_cw * (i / (num_samples - 1))
+        pts = [v for cw, v in tagged if abs(cw - target) <= win_half]
+        if not pts:
+            # Fallback to nearest 12 vertices
+            pts = [v for _, v in sorted(tagged, key=lambda x: abs(x[0] - target))[:12]]
+        raw_pts.append(sum(pts, Vector((0.0, 0.0, 0.0))) / len(pts))
+
+    # Multi-pass Gaussian smoothing so the centerline has zero kinks
+    pts_s = list(raw_pts)
+    for _ in range(6):
+        nxt = [pts_s[0]]
+        for i in range(1, num_samples - 1):
+            nxt.append(pts_s[i - 1] * 0.25 + pts_s[i] * 0.50 + pts_s[i + 1] * 0.25)
+        nxt.append(pts_s[-1])
+        pts_s = nxt
+    return pts_s
 
 
 def main() -> int:
@@ -155,7 +198,7 @@ def main() -> int:
     obj.select_set(True)
     bpy.ops.object.transform_apply(scale=True)
 
-    # Weld STL vertices and subdivide once so the muscle wave deforms smoothly
+    # Weld STL vertices and subdivide once for smooth organic deformation
     bm = bmesh.new()
     bm.from_mesh(obj.data)
     bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=0.0005)
@@ -179,74 +222,83 @@ def main() -> int:
     obj.data.update()
     obj.data.materials.append(build_stomach_material())
 
-    # Precompute rest coordinates, normalized J-curve progress u in [0, 1], and local cross-section centers
+    # Add a live post-deformation SMOOTH modifier so there are zero spikes or folds
+    post_smooth = obj.modifiers.new("PostDeformSmooth", "SMOOTH")
+    post_smooth.factor = 0.45
+    post_smooth.iterations = 3
+
+    # Precompute rest coordinates & map every vertex to its closest point on the curved 3D centerline
     rest_coords = [v.co.copy() for v in obj.data.vertices]
     mn = Vector((min(v.x for v in rest_coords), min(v.y for v in rest_coords), min(v.z for v in rest_coords)))
     mx = Vector((max(v.x for v in rest_coords), max(v.y for v in rest_coords), max(v.z for v in rest_coords)))
     sz = mx - mn
     radius = max(sz.length * 0.5, 0.5)
 
-    # J-curve progress: top-left (cardia/fundus) = 0.0 -> bottom-right (antrum/pylorus) = 1.0
-    u_vals: list[float] = []
-    for v in rest_coords:
-        nx = (v.x - mn.x) / max(sz.x, 1e-6)
-        nz = (v.z - mn.z) / max(sz.z, 1e-6)
-        u_vals.append(0.58 * (1.0 - nz) + 0.42 * nx)
+    centerline = build_curved_centerline(rest_coords, mn, sz, num_samples=80)
+    n_cl = len(centerline)
 
-    # Bin local centerline centroids along u so each ring squeezes cleanly toward its own tube center
-    bins = 28
-    bin_sums = [Vector((0.0, 0.0, 0.0)) for _ in range(bins)]
-    bin_counts = [0] * bins
-    for v, u in zip(rest_coords, u_vals):
-        bi = min(bins - 1, max(0, int(u * bins)))
-        bin_sums[bi] += v
-        bin_counts[bi] += 1
-    bin_centers = [
-        (bin_sums[i] / bin_counts[i]) if bin_counts[i] > 0 else Vector((0.0, 0.0, 0.0))
-        for i in range(bins)
-    ]
+    vert_s: list[float] = []
+    vert_cl_pt: list[Vector] = []
+    for rv in rest_coords:
+        best_i = 0
+        best_d = 1e9
+        for ci, cp in enumerate(centerline):
+            d = (rv - cp).length_squared
+            if d < best_d:
+                best_d = d
+                best_i = ci
+        vert_s.append(best_i / (n_cl - 1))
+        vert_cl_pt.append(centerline[best_i])
 
     setup_world_and_lights(Vector((0.0, 0.0, 0.0)), radius)
 
-    # Completely still camera facing -Y front of stomach
+    # Completely still camera facing -Y, positioned so stomach fills ~75% of frame width
+    sensor_w = 36.0
+    lens_mm = 48.0
     cam_data = bpy.data.cameras.new("StaticCam")
     cam_data.sensor_fit = "HORIZONTAL"
-    cam_data.sensor_width = 36.0
-    cam_data.lens = 48.0
+    cam_data.sensor_width = sensor_w
+    cam_data.lens = lens_mm
     cam = bpy.data.objects.new("StaticCam", cam_data)
     bpy.context.scene.collection.objects.link(cam)
     bpy.context.scene.camera = cam
-    cam.location = Vector((0.0, -radius * 3.15, 0.0))
+
+    cam_dist = sz.x / (0.75 * (sensor_w / lens_mm))
+    cam.location = Vector((0.0, -cam_dist, 0.0))
     cam.rotation_euler = (Vector((0.0, 0.0, 0.0)) - cam.location).to_track_quat("-Z", "Y").to_euler()
 
-    # Render 48 frames (4s @ 12 fps) with deep traveling peristaltic squeeze wave
-    n_render = min(TOTAL_FRAMES, max(1, args.max_frames))
-    for f in range(n_render):
+    if args.frames.strip():
+        frame_indices = [int(x) for x in args.frames.split(",") if x.strip().isdigit()]
+    else:
+        frame_indices = list(range(TOTAL_FRAMES))
+
+    for f in frame_indices:
+        if f < 0 or f >= TOTAL_FRAMES:
+            continue
         t = f / (TOTAL_FRAMES - 1)
-        # Sweep from u=-0.10 to u=1.10 so the contraction wave enters, pinches deep, and exits cleanly
-        wave_u = -0.10 + 1.20 * t
-        bulge_u = wave_u + 0.17
+        # Wide, soft peristaltic squeeze wave traveling smoothly from upper body (s=0) to pylorus (s=1)
+        wave_s = -0.22 + 1.44 * t
+        bulge_s = wave_s + 0.28
 
         mesh_verts = obj.data.vertices
         for idx, rv in enumerate(rest_coords):
-            u = u_vals[idx]
-            bi = min(bins - 1, max(0, int(u * bins)))
-            c_loc = bin_centers[bi]
+            s = vert_s[idx]
+            c_loc = vert_cl_pt[idx]
             radial = rv - c_loc
 
-            pinch = math.exp(-((u - wave_u) / 0.125) ** 2)
-            bulge = math.exp(-((u - bulge_u) / 0.13) ** 2)
-            # Deep 44% radial contraction + 10% ahead-bulge so wave is unmistakable on a phone screen
-            scale_r = 1.0 - 0.44 * pinch + 0.10 * bulge
+            # Wide soft Gaussian falloff (sigma=0.22) + max 25% squeeze so neighbors move together
+            pinch = math.exp(-((s - wave_s) / 0.22) ** 2)
+            bulge = math.exp(-((s - bulge_s) / 0.24) ** 2)
+            scale_r = 1.0 - 0.25 * pinch + 0.06 * bulge
             mesh_verts[idx].co = c_loc + radial * scale_r
 
         obj.data.update()
         out_png = FRAMES_DIR / f"frame_{f:04d}.png"
         scene.render.filepath = str(out_png)
         bpy.ops.render.render(write_still=True)
-        print(f"[test] Frame {f + 1}/{n_render} (wave_u={wave_u:.2f})", flush=True)
+        print(f"[test] Frame {f + 1}/{TOTAL_FRAMES} (wave_s={wave_s:.2f})", flush=True)
 
-    if not args.skip_encode:
+    if not args.skip_encode and not args.frames.strip():
         mp4_path = OUT_DIR / "stomach_wave.mp4"
         subprocess.run(
             [
